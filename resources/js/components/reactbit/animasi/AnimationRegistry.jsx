@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { ANIMATION_SCHEMAS } from './animationschemas';
+import { ANIMATION_SCHEMAS } from './animationSchemas';
 import './animations.css';
 
 const ANIMATION_COMPONENTS = {
