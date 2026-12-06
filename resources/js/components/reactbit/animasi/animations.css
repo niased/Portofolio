@@ -1,0 +1,12 @@
+/* Shared wrapper rules so React Bits border effects match Button, CustomCard, and Badge sizing. */
+.reactbit-animation-host {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    max-width: 100%;
+}
+
+.reactbit-animation-host--full {
+    display: flex;
+    width: 100%;
+}

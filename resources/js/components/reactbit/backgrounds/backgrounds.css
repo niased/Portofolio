@@ -1,0 +1,4 @@
+/* Shared layout for React Bits and image backgrounds when rendered inside Button/CustomCard. */
+.reactbit-background, .reactbit-background > * { width: 100%; height: 100%; }
+.reactbit-background { position: relative; overflow: hidden; }
+.reactbit-image-background img { pointer-events: none; }
