@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Tabel from "@/components/gabungan/tables/Tabel";
 import TabelPivot from "@/components/gabungan/tables/TabelPivot";
 import Chart from "@/components/gabungan/charts/Chart";
-import Filter from "@/components/gabungan/tables/Filter";
+import Filter from "@/components/gabungan/tables/filter";
 import Pagination from "@/components/gabungan/tables/pagenation";
 import Toolbar from "@/components/gabungan/tables/Toolbar";
 import Map from "@/components/gabungan/maps/Map";

@@ -10,7 +10,7 @@ import Icon from '@/components/gabungan/dasar/Icon';
 import Typography from '@/components/gabungan/dasar/Typography';
 import Input from '@/components/gabungan/inputs/Input';
 import HybridDropdown from '@/components/gabungan/inputs/HybridDropdown';
-import Tabel from '@/components/gabungan/tabel/Tabel';
+import Tabel from '@/components/gabungan/tables/Tabel';
 import { FormModal } from '@/components/gabungan/modals/FormModal';
 import { ConfirmModal } from '@/components/gabungan/modals/ConfirmModal';
 import { showSuccess, showError } from '@/components/gabungan/feedback/Notifikasi';
