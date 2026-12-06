@@ -1,26 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import InputError from '@/components/gabungan/InputError';
 import ApplicationLogo from '@/components/gabungan/dasar/ApplicationLogo';
+import Button from '@/components/gabungan/dasar/Button';
+import Icon from '@/components/gabungan/dasar/Icon';
+import Typography from '@/components/gabungan/dasar/Typography';
+import Input from '@/components/gabungan/inputs/Input';
+import Checkbox from '@/components/gabungan/inputs/Checkbox';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { 
-    Lock, 
-    Mail, 
-    Eye, 
-    EyeOff,
-    Wifi,
-    BatteryCharging,
-    Boxes,
-    Truck,
-    Warehouse,
-    Volume2,
-    Search,
-    Image as ImageIcon,
-    LayoutGrid
-} from 'lucide-react';
 
 export default function Login({ status, canResetPassword }) {
     const [showPassword, setShowPassword] = useState(false);
@@ -103,13 +88,13 @@ export default function Login({ status, canResetPassword }) {
 
             {/* 1. TOP HEADER */}
             <header className="w-full max-w-4xl mx-auto flex items-center justify-start z-30 mb-2 sm:mb-4">
-                <Link 
-                    href="/" 
+                <Link
+                    href="/"
                     className="flex items-center gap-3 transition-transform duration-200 hover:scale-105 cursor-pointer select-none"
                     title="Kembali ke Halaman Utama"
                 >
-                    <ApplicationLogo 
-                        className="h-9 sm:h-10 w-auto" 
+                    <ApplicationLogo
+                        className="h-9 sm:h-10 w-auto"
                         textClassName="text-white"
                         showTextOnMobile={true}
                     />
@@ -251,21 +236,21 @@ export default function Login({ status, canResetPassword }) {
                             <div className="hidden lg:flex flex-col gap-4 z-10 select-none absolute top-6 left-6 xl:left-8">
                                 <div className="flex flex-col items-center gap-1 group cursor-pointer w-16">
                                     <div className="w-10 h-10 rounded-xl bg-slate-900/80 border border-slate-700/60 flex items-center justify-center text-amber-400 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-md backdrop-blur-sm">
-                                        <Boxes className="w-5 h-5" />
+                                        <Icon name="box" size={20} color="currentColor" />
                                     </div>
                                     <span className="text-[10px] text-slate-300 font-medium group-hover:text-white text-center drop-shadow-md">Stok Barang</span>
                                 </div>
 
                                 <div className="flex flex-col items-center gap-1 group cursor-pointer w-16">
                                     <div className="w-10 h-10 rounded-xl bg-slate-900/80 border border-slate-700/60 flex items-center justify-center text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-all shadow-md backdrop-blur-sm">
-                                        <Truck className="w-5 h-5" />
+                                        <Icon name="truck" size={20} color="currentColor" />
                                     </div>
                                     <span className="text-[10px] text-slate-300 font-medium group-hover:text-white text-center drop-shadow-md">Logistik</span>
                                 </div>
 
                                 <div className="flex flex-col items-center gap-1 group cursor-pointer w-16">
                                     <div className="w-10 h-10 rounded-xl bg-slate-900/80 border border-slate-700/60 flex items-center justify-center text-amber-400 group-hover:bg-amber-500 group-hover:text-slate-950 transition-all shadow-md backdrop-blur-sm">
-                                        <Warehouse className="w-5 h-5" />
+                                        <Icon name="warehouse" size={20} color="currentColor" />
                                     </div>
                                     <span className="text-[10px] text-slate-300 font-medium group-hover:text-white text-center drop-shadow-md">Area Gudang</span>
                                 </div>
@@ -273,14 +258,14 @@ export default function Login({ status, canResetPassword }) {
 
                             {/* WALLPAPER SWITCHER */}
                             <div className="absolute top-5 right-6 sm:right-8 z-20 flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-slate-800 shadow-lg">
-                                <ImageIcon className="w-3 h-3 text-slate-400 mr-1" />
+                                <Icon name="image" size={12} color="currentColor" className="text-slate-400 mr-1" />
                                 {[0, 1, 2].map((idx) => (
                                     <button
                                         key={idx}
                                         type="button"
                                         onClick={() => setBgIndex(idx)}
                                         className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                                            bgIndex === idx 
+                                            bgIndex === idx
                                                 ? (idx === 0 ? 'bg-blue-500 w-4' : idx === 1 ? 'bg-amber-400 w-4' : 'bg-sky-400 w-4')
                                                 : 'bg-slate-700 hover:bg-slate-500'
                                         }`}
@@ -292,12 +277,12 @@ export default function Login({ status, canResetPassword }) {
                             {/* FORM LOGIN */}
                             <div className="relative z-10 w-full max-w-sm ml-auto my-auto py-2 pr-1 sm:pr-2">
                                 <div>
-                                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow-md">
+                                    <Typography variant="h2" as="h1" className="text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow-md">
                                         Selamat Datang
-                                    </h1>
-                                    <p className="text-xs text-slate-400 mt-1">
+                                    </Typography>
+                                    <Typography variant="muted" as="p" className="text-xs text-slate-400 mt-1">
                                         Masuk dengan email dan password kamu untuk melanjutkan.
-                                    </p>
+                                    </Typography>
                                 </div>
 
                                 {status && (
@@ -307,67 +292,62 @@ export default function Login({ status, canResetPassword }) {
                                 )}
 
                                 <form onSubmit={submit} className="space-y-4 mt-5">
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="email" className="text-xs font-medium text-slate-300">
-                                            Email
-                                        </Label>
-                                        <div className="relative">
-                                            <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 z-10 pointer-events-none" />
-                                            <Input
-                                                id="email"
-                                                type="email"
-                                                name="email"
-                                                value={data.email}
-                                                autoComplete="username"
-                                                autoFocus
-                                                placeholder="nama@domain.com"
-                                                onChange={(e) => setData('email', e.target.value)}
-                                                className="pl-10 h-10 text-xs rounded-xl bg-slate-900/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm"
-                                            />
-                                        </div>
-                                        <InputError message={errors.email} />
-                                    </div>
+                                    <Input
+                                        id="email"
+                                        label="Email"
+                                        type="email"
+                                        name="email"
+                                        value={data.email}
+                                        autoComplete="username"
+                                        autoFocus
+                                        placeholder="nama@domain.com"
+                                        leftSection={<Icon name="mail" size={16} color="currentColor" />}
+                                        error={errors.email}
+                                        onChange={(e) => setData('email', e.target.value)}
+                                        radius={12}
+                                        size={40}
+                                        labelClassName="text-xs font-medium text-slate-300"
+                                        inputClassName="text-xs bg-slate-900/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-blue-500 shadow-sm"
+                                    />
 
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="password" className="text-xs font-medium text-slate-300">
-                                            Password
-                                        </Label>
-                                        <div className="relative">
-                                            <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 z-10 pointer-events-none" />
-                                            <Input
-                                                id="password"
-                                                type={showPassword ? "text" : "password"}
-                                                name="password"
-                                                value={data.password}
-                                                autoComplete="current-password"
-                                                placeholder="••••••••"
-                                                onChange={(e) => setData('password', e.target.value)}
-                                                className="pl-10 pr-10 h-10 text-xs rounded-xl bg-slate-900/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm"
-                                            />
-                                            {/* Satu-satunya tombol reveal password */}
+                                    <Input
+                                        id="password"
+                                        label="Password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        name="password"
+                                        value={data.password}
+                                        autoComplete="current-password"
+                                        placeholder="••••••••"
+                                        leftSection={<Icon name="lock" size={16} color="currentColor" />}
+                                        rightSection={(
                                             <button
                                                 type="button"
                                                 onClick={() => setShowPassword(!showPassword)}
-                                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors z-10 cursor-pointer p-0.5"
+                                                className="text-slate-400 hover:text-slate-200 transition-colors cursor-pointer p-0.5 flex items-center justify-center"
+                                                aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                                             >
-                                                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                <Icon name={showPassword ? 'eyeOff' : 'eye'} size={16} color="currentColor" />
                                             </button>
-                                        </div>
-                                        <InputError message={errors.password} />
-                                    </div>
+                                        )}
+                                        error={errors.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        radius={12}
+                                        size={40}
+                                        labelClassName="text-xs font-medium text-slate-300"
+                                        inputClassName="text-xs bg-slate-900/90 border-slate-700/80 text-slate-100 placeholder:text-slate-500 focus:border-blue-500 shadow-sm"
+                                    />
 
                                     <div className="flex items-center justify-between pt-1">
-                                        <div className="flex items-center space-x-2">
-                                            <Checkbox
-                                                id="remember"
-                                                checked={data.remember}
-                                                onCheckedChange={(checked) => setData('remember', !!checked)}
-                                                className="border-slate-600 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600 cursor-pointer"
-                                            />
-                                            <Label htmlFor="remember" className="text-xs text-slate-300 cursor-pointer font-normal select-none">
-                                                Ingat saya
-                                            </Label>
-                                        </div>
+                                        <Checkbox
+                                            id="remember"
+                                            label="Ingat saya"
+                                            checked={data.remember}
+                                            onChange={(e) => setData('remember', e.currentTarget.checked)}
+                                            color="blue"
+                                            size={16}
+                                            radius={4}
+                                            labelClassName="text-xs text-slate-300 font-normal"
+                                        />
 
                                         {canResetPassword && (
                                             <Link
@@ -379,19 +359,23 @@ export default function Login({ status, canResetPassword }) {
                                         )}
                                     </div>
 
-                                    <Button 
-                                        type="submit" 
+                                    <Button
+                                        type="submit"
+                                        variant="filled"
+                                        color="blue"
+                                        radius={12}
+                                        loading={processing}
                                         disabled={processing}
-                                        className="w-full h-10 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all duration-200 active:scale-[0.99] mt-2 cursor-pointer"
+                                        className="w-full h-10 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-lg shadow-blue-600/30 transition-all duration-200 active:scale-[0.99] mt-2 cursor-pointer"
                                     >
                                         {processing ? 'Memproses...' : 'Masuk ke Dashboard'}
                                     </Button>
                                 </form>
 
                                 <div className="pt-4 border-t border-slate-800/80 mt-5">
-                                    <p className="text-[11px] text-slate-400">
+                                    <Typography variant="caption" as="p" className="text-[11px] text-slate-400">
                                         Ada masalah saat login? Hubungi <span className="font-semibold text-slate-200">Administrator Gudang</span>.
-                                    </p>
+                                    </Typography>
                                 </div>
                             </div>
                         </div>
@@ -399,32 +383,39 @@ export default function Login({ status, canResetPassword }) {
                         {/* WINDOWS BOTTOM TASKBAR */}
                         <div className="w-full h-10 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/80 px-4 flex items-center justify-between text-xs text-slate-300 select-none z-30">
                             <div className="flex items-center gap-2">
-                                <button className="flex items-center gap-2 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold text-xs transition-all shadow-md shadow-blue-600/20 active:scale-95 cursor-pointer">
-                                    <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
+                                <Button
+                                    type="button"
+                                    variant="filled"
+                                    color="blue"
+                                    size="xs"
+                                    radius={8}
+                                    className="flex items-center gap-2 px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/20"
+                                >
+                                    <Icon name="dashboard" size={14} color="currentColor" className="text-amber-400" />
                                     <span>Start</span>
-                                </button>
+                                </Button>
 
                                 <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-slate-950/80 border border-slate-800 rounded-lg text-slate-400 text-[11px] w-36">
-                                    <Search className="w-3 h-3 text-slate-500" />
+                                    <Icon name="search" size={12} color="currentColor" className="text-slate-500" />
                                     <span>Cari aplikasi...</span>
                                 </div>
 
                                 <div className="flex items-center gap-1 pl-2 border-l border-slate-800">
                                     <div className="p-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer" title="Stok Barang">
-                                        <Boxes className="w-3.5 h-3.5 text-amber-400" />
+                                        <Icon name="box" size={14} color="currentColor" className="text-amber-400" />
                                     </div>
                                     <div className="p-1.5 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer" title="Area Gudang">
-                                        <Warehouse className="w-3.5 h-3.5 text-blue-400" />
+                                        <Icon name="warehouse" size={14} color="currentColor" className="text-blue-400" />
                                     </div>
                                 </div>
                             </div>
 
                             {/* SYSTEM TRAY KANAN */}
                             <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
-                                <Wifi className="w-3.5 h-3.5 text-slate-300" />
-                                <Volume2 className="w-3.5 h-3.5 text-slate-300" />
-                                <BatteryCharging className="w-3.5 h-3.5 text-emerald-400" />
-                                
+                                <Icon name="Wifi" size={14} color="currentColor" className="text-slate-300" />
+                                <Icon name="VolumeNotice" size={14} color="currentColor" className="text-slate-300" />
+                                <Icon name="BatteryCharge" size={14} color="currentColor" className="text-emerald-400" />
+
                                 <div className="flex flex-col items-end text-[10px] leading-tight text-slate-200 border-l border-slate-800 pl-2.5">
                                     <span className="font-semibold">{currentTime || '12:00'}</span>
                                     <span className="text-slate-500 text-[9px]">{currentDate || '03/09/2026'}</span>
@@ -442,7 +433,7 @@ export default function Login({ status, canResetPassword }) {
                     <div className="w-[108%] -ml-[4%] h-3.5 bg-gradient-to-b from-slate-700 via-slate-800 to-slate-900 rounded-b-md border-t border-slate-500/60 shadow-md relative z-20 flex items-start justify-center">
                         <div className="w-24 h-1.5 bg-slate-950 rounded-b-md border-x border-b border-slate-700/70" />
                     </div>
-                    <div 
+                    <div
                         className="w-[114%] -ml-[7%] h-20 bg-gradient-to-b from-black/40 via-black/15 to-transparent blur-md relative z-0 -mt-1 pointer-events-none opacity-40"
                         style={{
                             clipPath: 'polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%)'

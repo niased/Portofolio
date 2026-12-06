@@ -252,17 +252,13 @@ function getMenuFrameSurface({
             boxShadow: 'none',
         };
     } else if (safeVariant === 'auto' || safeVariant === 'default') {
-        if (isAutoColor || isNeutralDefault) {
-            surfaceClassName = 'bg-card text-card-foreground shadow-sm border border-border';
-        } else {
-            surfaceClassName = 'shadow-sm';
-            surfaceStyle = {
-                backgroundColor: `color-mix(in srgb, ${resolvedColor} 14%, var(--card))`,
-                borderColor: `color-mix(in srgb, ${resolvedColor} 35%, var(--border))`,
-                borderWidth: '1px',
-                borderStyle: 'solid',
-            };
-        }
+        surfaceClassName = 'bg-card text-card-foreground shadow-sm border border-border';
+        surfaceStyle = {
+            backgroundColor: 'var(--card)',
+            borderColor: 'var(--border)',
+            borderWidth: '1px',
+            borderStyle: 'solid',
+        };
     } else if (safeVariant === 'glass') {
         surfaceClassName = 'backdrop-blur-xl';
         surfaceStyle = isAutoColor
@@ -271,16 +267,20 @@ function getMenuFrameSurface({
                 borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(24, 24, 27, 0.08)',
                 borderWidth: '1px',
                 borderStyle: 'solid',
+                backdropFilter: 'blur(20px) saturate(1.6)',
+                WebkitBackdropFilter: 'blur(20px) saturate(1.6)',
                 boxShadow: isDark
                     ? '0 18px 38px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
                     : '0 18px 38px -20px rgba(24, 24, 27, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
             }
             : {
-                backgroundColor: `color-mix(in srgb, ${resolvedColor} 16%, transparent)`,
-                borderColor: `color-mix(in srgb, ${resolvedColor} 34%, transparent)`,
+                backgroundColor: `color-mix(in srgb, ${resolvedColor} 22%, transparent)`,
+                borderColor: `color-mix(in srgb, ${resolvedColor} 42%, transparent)`,
                 borderWidth: '1px',
                 borderStyle: 'solid',
-                boxShadow: '0 14px 32px -16px rgba(0, 0, 0, 0.35)',
+                backdropFilter: 'blur(20px) saturate(1.6)',
+                WebkitBackdropFilter: 'blur(20px) saturate(1.6)',
+                boxShadow: `0 18px 38px -18px color-mix(in srgb, ${resolvedColor} 45%, rgba(0, 0, 0, 0.6)), inset 0 1px 0 rgba(255, 255, 255, 0.16)`,
             };
     } else if (safeVariant === 'soft') {
         surfaceStyle = {
@@ -426,11 +426,13 @@ export function getMenuLogic({
             ? Math.max(0, Number(radius))
             : defaultRadius);
 
+    const supportsIndicatorRadius = resolvedAnimation !== 'card' && resolvedAnimation !== 'underline';
     const defaultIndicatorRadius = resolvedAnimation === 'minimal' ? 10 : 9999;
-    const resolvedIndicatorRadius =
-        indicatorRadius !== undefined && indicatorRadius !== null && Number.isFinite(Number(indicatorRadius))
+    const resolvedIndicatorRadius = !supportsIndicatorRadius
+        ? undefined
+        : (indicatorRadius !== undefined && indicatorRadius !== null && Number.isFinite(Number(indicatorRadius))
             ? Math.max(0, Number(indicatorRadius))
-            : defaultIndicatorRadius;
+            : defaultIndicatorRadius);
 
     const resolvedEffectColor = effectColor || (isAutoColor ? 'var(--primary)' : (isHexColor(normalizedColor) ? normalizedColor : getColorHex(normalizedColor)));
 
@@ -446,6 +448,7 @@ export function getMenuLogic({
         resolvedPillColor,
         effectivePillColor,
         resolvedActiveTextColor,
+        supportsIndicatorRadius,
         resolvedRadius,
         resolvedIndicatorRadius,
         layerClass,

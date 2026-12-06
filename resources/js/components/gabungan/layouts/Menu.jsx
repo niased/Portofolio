@@ -218,7 +218,6 @@ function SlidingIndicatorMenu({
                                     width: `${indicator.width}px`,
                                     bottom: '-1px',
                                     height: '2.5px',
-                                    borderRadius: `${indicatorRadius}px`,
                                     backgroundColor: pillColor,
                                 }
                                 : {
@@ -259,7 +258,7 @@ function SlidingIndicatorMenu({
                     const baseClassName = 'relative z-10 inline-flex shrink-0 items-center gap-2 whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2';
                     const baseStyle = {
                         padding: `${sizeSpec.paddingY} ${sizeSpec.paddingX}`,
-                        borderRadius: `${indicatorRadius}px`,
+                        ...(isUnderline ? {} : { borderRadius: `${indicatorRadius}px` }),
                         color: textColor,
                         backgroundColor: itemBg,
                     };
@@ -365,11 +364,15 @@ export default function Menu({
     pillBounce = 0.3,
     pillStretch = 0.5,
     pillNavProps = {},
-    // CardNav props
-    cardLogo,
-    cardLogoAlt = 'Logo',
-    cardLogoHref = '#',
-    cardCta,
+    // CardNav props (Menu mode: 'expand' melebar menyatu | 'dropdown' via HybridDropdown)
+    cardDisplayMode = 'expand',
+    cardTriggerStyle = 'burger-label',
+    cardMenuText = 'Menu',
+    cardCloseText = 'Close',
+    cardDropdownVariant,
+    cardDropdownAlign = 'auto',
+    cardDropdownDirection = 'auto',
+    cardDropdownShowTriangle = true,
     cardOpenOn = 'click',
     cardEffect = 'rise',
     cardStagger = 0.12,
@@ -387,11 +390,10 @@ export default function Menu({
     const resolvedTheme = useResolvedTheme(theme);
 
     const isCardNav = String(animation).toLowerCase() === 'card';
+    const isCardDropdown = isCardNav && cardDisplayMode === 'dropdown';
     const fallbackItems = isCardNav ? DEFAULT_CARD_NAV_ITEMS : DEFAULT_MENU_ITEMS;
     const rawItems = Array.isArray(items) && items.length > 0 ? items : fallbackItems;
 
-    // Pertahankan seluruh item (termasuk dropdown) dalam satu daftar agar indikator aktif
-    // dan efek hover (gooey, pill fill/glide, underline, minimal) selalu menyertai item dropdown.
     const safeItems = rawItems.length > 0 ? rawItems : fallbackItems;
     const current = Math.min(Math.max(0, activeIndex ?? innerIndex), safeItems.length - 1);
 
@@ -461,7 +463,8 @@ export default function Menu({
 
     const isUnstyled = logic.resolvedVariant === 'unstyled'
         || logic.resolvedVariant === 'flat'
-        || logic.resolvedAnimation === 'underline';
+        || logic.resolvedAnimation === 'underline'
+        || isCardNav;
     const framePadding = isUnstyled ? 0 : logic.sizeSpec.framePaddingPx;
 
     const renderInnerNav = () => {
@@ -476,6 +479,7 @@ export default function Menu({
                     activeTextColor={logic.resolvedActiveTextColor}
                     size={logic.sizeSpec.bucket}
                     frame={false}
+                    indicatorRadius={logic.resolvedIndicatorRadius}
                     animationTime={animationTime}
                     particleCount={particleCount}
                     timeVariance={timeVariance}
@@ -515,6 +519,7 @@ export default function Menu({
                     itemStyle={pillItemStyle}
                     hoverEffect={pillHoverEffect}
                     indicator={pillIndicator}
+                    indicatorRadius={logic.resolvedIndicatorRadius}
                     highlightColor={logic.effectivePillColor}
                     highlightTextColor={logic.resolvedActiveTextColor}
                     bounce={pillBounce}
@@ -536,7 +541,7 @@ export default function Menu({
         }
 
         if (logic.resolvedAnimation === 'card') {
-            const barHeight = Math.max(40, logic.sizeSpec.height + 14);
+            const barHeight = Math.max(36, logic.sizeSpec.height + 8);
             const normalizedCardItems = safeItems.map((card) => ({
                 ...card,
                 label: renderMenuLabel(
@@ -565,15 +570,48 @@ export default function Menu({
                     : card.links,
             }));
 
+            const isDefaultCardSurface =
+                logic.resolvedVariant === 'auto' || logic.resolvedVariant === 'default';
+            const cardSurface =
+                logic.resolvedVariant === 'unstyled' || logic.resolvedVariant === 'flat'
+                    ? 'unstyled'
+                    : isDefaultCardSurface
+                        ? 'default'
+                        : logic.resolvedVariant === 'glass'
+                            ? 'glass'
+                            : 'solid';
+            const resolvedCardSurfaceStyle =
+                cardSurface === 'unstyled'
+                    ? undefined
+                    : isDefaultCardSurface
+                        ? (borderEnabled !== undefined
+                            ? {
+                                borderColor: logic.surfaceStyle.borderColor,
+                                borderWidth: logic.surfaceStyle.borderWidth,
+                                borderStyle: logic.surfaceStyle.borderStyle,
+                            }
+                            : undefined)
+                        : logic.surfaceStyle;
+            const resolvedCardAccent =
+                logic.isAutoColor || logic.isDefaultColor ? 'auto' : logic.effectivePillColor;
+
             return (
                 <CardNav
-                    logo={cardLogo}
-                    logoAlt={cardLogoAlt}
-                    logoHref={cardLogoHref}
                     items={normalizedCardItems}
-                    cta={cardCta}
+                    displayMode={cardDisplayMode}
+                    triggerStyle={cardTriggerStyle}
+                    menuText={cardMenuText}
+                    closeText={cardCloseText}
+                    menuLabel={cardMenuLabel}
+                    dropdownVariant={cardDropdownVariant || logic.resolvedVariant}
+                    dropdownAlign={cardDropdownAlign}
+                    dropdownDirection={cardDropdownDirection}
+                    dropdownShowTriangle={cardDropdownShowTriangle}
                     theme={resolvedTheme}
-                    surface="glass"
+                    surface={cardSurface}
+                    surfaceColor={surfaceColor}
+                    surfaceStyle={resolvedCardSurfaceStyle}
+                    effectStyle={logic.effectStyle}
                     openOn={cardOpenOn}
                     cardEffect={cardEffect}
                     stagger={cardStagger}
@@ -581,14 +619,13 @@ export default function Menu({
                     speed={cardSpeed}
                     cardHeight={cardHeight}
                     maxWidth={cardMaxWidth}
-                    accentColor={logic.effectivePillColor}
-                    menuLabel={cardMenuLabel}
+                    accentColor={resolvedCardAccent}
+                    accentTextColor={logic.resolvedActiveTextColor}
                     intro={false}
                     style={{
                         '--cn-bar': `${barHeight}px`,
                         '--cn-radius': `${logic.resolvedRadius}px`,
                         '--cn-accent': logic.effectivePillColor,
-                        '--cn-accent-ink': logic.resolvedActiveTextColor,
                         fontSize: logic.sizeSpec.fontSize,
                     }}
                     {...cardNavProps}
@@ -621,15 +658,17 @@ export default function Menu({
             data-animation={logic.resolvedAnimation}
             data-variant={logic.resolvedVariant}
             className={`relative max-w-full overflow-visible transition-colors duration-200 ${
-                isCardNav ? 'block w-full' : 'inline-flex w-max items-center'
-            } ${logic.layerClass} ${logic.surfaceClassName} ${className}`.trim()}
+                isCardNav
+                    ? (isCardDropdown ? 'inline-flex w-max items-center' : 'block w-full')
+                    : 'inline-flex w-max items-center'
+            } ${logic.layerClass} ${isCardNav ? '' : logic.surfaceClassName} ${className}`.trim()}
             style={{
                 padding: `${framePadding}px`,
                 gap: isCardNav ? undefined : logic.sizeSpec.gap,
                 borderRadius: `${logic.resolvedRadius}px`,
-                ...(isCardNav ? { maxWidth: `${cardMaxWidth}px` } : {}),
-                ...logic.surfaceStyle,
-                ...logic.effectStyle,
+                ...(isCardNav && !isCardDropdown ? { maxWidth: `${cardMaxWidth}px` } : {}),
+                ...(isCardNav ? {} : logic.surfaceStyle),
+                ...(isCardNav ? {} : logic.effectStyle),
                 ...style,
             }}
         >

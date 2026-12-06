@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import HybridDropdown from '@/components/gabungan/inputs/HybridDropdown';
 import './CardNav.css';
 
 const THEMES = {
@@ -19,10 +20,6 @@ const THEMES = {
     '--cn-tile': 'linear-gradient(180deg, #34303d 0%, #27242f 100%)',
     '--cn-tile-rim':
       'inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.6)',
-    '--cn-cta': 'linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)',
-    '--cn-cta-ink': '#121016',
-    '--cn-cta-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)',
-    '--cn-cta-hover': 'brightness(0.94)'
   },
   light: {
     '--cn-panel': 'rgba(244, 244, 246, 0.84)',
@@ -37,10 +34,6 @@ const THEMES = {
     '--cn-tile': 'linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%)',
     '--cn-tile-rim':
       'inset 0 0 0 1px rgba(24, 24, 27, 0.07), inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 10px -5px rgba(24, 24, 27, 0.22)',
-    '--cn-cta': 'linear-gradient(180deg, #2c2c31 0%, #18181b 100%)',
-    '--cn-cta-ink': '#ffffff',
-    '--cn-cta-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -6px rgba(24, 24, 27, 0.45)',
-    '--cn-cta-hover': 'brightness(1.25)'
   }
 };
 
@@ -55,9 +48,6 @@ const LINE_BOTTOM = 'card-nav__line card-nav__line--bottom';
 const MENU_LABEL = 'card-nav__menu-label';
 const WORD_OPEN = 'card-nav__word card-nav__word--open';
 const WORD_CLOSE = 'card-nav__word card-nav__word--close';
-const LOGO = 'card-nav__logo';
-const CTA = 'card-nav__cta';
-const CTA_WIDE = 'card-nav__cta card-nav__cta--wide';
 const CONTENT = 'card-nav__content';
 const CARDS = 'card-nav__cards';
 const CARD = 'card-nav__card';
@@ -98,57 +88,195 @@ const DEFAULT_ITEMS = [
   }
 ];
 
-const NARROW = 560;
+const NARROW = 520;
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
 const easeOut = t => 1 - (1 - t) ** 3;
 
-const contrastInk = color => {
-  const hex = String(color || '')
-    .trim()
-    .replace('#', '');
-  if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return null;
-  const full =
-    hex.length === 3
-      ? hex
-          .split('')
-          .map(c => c + c)
-          .join('')
-      : hex;
-  const channel = index => {
-    const value = parseInt(full.slice(index, index + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+function getReadableInkHex(colorValue, fallback = '#ffffff') {
+  if (typeof colorValue !== 'string') return fallback;
+  const trimmed = colorValue.trim();
+  const match = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(trimmed);
+  if (!match) return fallback;
+  let hex = match[1];
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const luminance = (r * 299 + g * 587 + b * 114) / 1000;
+  return luminance > 155 ? '#18181b' : '#ffffff';
+}
+
+function resolveTriggerMode(triggerStyle, menuLabel) {
+  if (triggerStyle === 'burger' || triggerStyle === 'label' || triggerStyle === 'burger-label') {
+    return triggerStyle;
+  }
+  return menuLabel === false ? 'burger' : 'burger-label';
+}
+
+function DropdownCardsContent({
+  items,
+  vars,
+  cardEffect,
+  stagger,
+  speed,
+  LinkComponent,
+  onLinkClick,
+  close
+}) {
+  const containerRef = useRef(null);
+  const cardRefs = useRef([]);
+  const [isNarrowPopup, setIsNarrowPopup] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => setIsNarrowPopup(el.offsetWidth < NARROW);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const cards = cardRefs.current.filter(Boolean);
+    if (!cards.length) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const safeSpeed = clamp(speed, 0.2, 3);
+    const safeStagger = clamp(stagger, 0, 0.3) * 1000;
+    const duration = Math.round(340 / safeSpeed);
+
+    cards.forEach((card, index) => {
+      const delay = Math.round((index * safeStagger) / safeSpeed);
+      let keyframes;
+      if (cardEffect === 'unfold') {
+        keyframes = [
+          { opacity: 0, transform: 'translateY(-8px) rotateX(-55deg)' },
+          { opacity: 1, transform: 'translateY(0) rotateX(0deg)' }
+        ];
+      } else if (cardEffect === 'fade') {
+        keyframes = [
+          { opacity: 0, transform: 'translateY(6px)', filter: 'blur(5px)' },
+          { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' }
+        ];
+      } else {
+        keyframes = [
+          { opacity: 0, transform: 'translateY(16px) scale(0.97)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' }
+        ];
+      }
+      card.animate(keyframes, {
+        duration,
+        delay,
+        easing: EASE_OUT,
+        fill: 'backwards'
+      });
+    });
+  }, [items.length, cardEffect, stagger, speed]);
+
+  const anchor = (target, props, children) => {
+    if (!target.href) {
+      return (
+        <button type="button" {...props}>
+          {children}
+        </button>
+      );
+    }
+    return (
+      <LinkComponent href={target.href} {...props}>
+        {children}
+      </LinkComponent>
+    );
   };
-  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-  return luminance > 0.36 ? '#121016' : '#ffffff';
-};
+
+  return (
+    <div
+      ref={containerRef}
+      className="card-nav__dropdown-body"
+      data-narrow={isNarrowPopup ? '' : undefined}
+      style={vars}
+    >
+      <div className={CARDS}>
+        {items.map((item, index) => (
+          <div
+            key={`${item.label}-${index}`}
+            ref={element => {
+              cardRefs.current[index] = element;
+            }}
+            className={CARD}
+            data-tinted={item.bgColor ? '' : undefined}
+            style={item.bgColor ? { background: item.bgColor, color: item.textColor } : undefined}
+          >
+            <div className={CARD_HEAD}>
+              <span className={LABEL}>{item.label}</span>
+              {item.description && <p className={DESCRIPTION}>{item.description}</p>}
+            </div>
+            <ul className={LINKS}>
+              {(item.links ?? []).map((link, linkIndex) => (
+                <li key={`${link.label}-${linkIndex}`}>
+                  {anchor(
+                    link,
+                    {
+                      className: LINK,
+                      'aria-label': link.ariaLabel,
+                      onClick: event => {
+                        if (!link.href || link.href === '#') event.preventDefault();
+                        onLinkClick?.(link, item, event);
+                        close?.();
+                      }
+                    },
+                    <>
+                      <span className={ARROW} aria-hidden="true">
+                        <HugeiconsIcon className={ARROW_OUT} icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
+                        <HugeiconsIcon className={ARROW_IN} icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
+                      </span>
+                      {link.label}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const CardNav = ({
-  logo,
-  logoAlt = 'Logo',
-  logoHref = '#',
   items = DEFAULT_ITEMS,
-  cta,
+  displayMode = 'expand',
+  triggerStyle = 'burger-label',
+  menuText = 'Menu',
+  closeText = 'Close',
+  menuLabel = true,
+  dropdownVariant = 'default',
+  dropdownAlign = 'auto',
+  dropdownDirection = 'auto',
+  dropdownShowTriangle = true,
   theme = 'dark',
   surface = 'glass',
+  surfaceColor = 'auto',
+  surfaceStyle,
+  effectStyle,
   openOn = 'click',
   cardEffect = 'rise',
   stagger = 0.12,
   bounce = 0.2,
   speed = 1,
-  cardHeight = 176,
-  maxWidth = 800,
+  cardHeight = 168,
+  maxWidth = 760,
   accentColor,
-  menuLabel = true,
-  intro = true,
+  accentTextColor,
+  intro = false,
   defaultOpen = false,
   open: openProp,
   onOpenChange,
   linkComponent: LinkComponent = 'a',
   onLinkClick,
-  ariaLabel = 'Main',
+  ariaLabel = 'Menu',
   className = '',
   style
 }) => {
@@ -167,8 +295,13 @@ const CardNav = ({
   const [shown, setShown] = useState(defaultOpen);
 
   const controlled = openProp !== undefined;
-  const hasCta = Boolean(cta);
   const open = controlled ? openProp : openState;
+  const isDropdownMode = displayMode === 'dropdown';
+  const resolvedTrigger = resolveTriggerMode(triggerStyle, menuLabel);
+  const showBurger = resolvedTrigger === 'burger-label' || resolvedTrigger === 'burger';
+  const showLabel = resolvedTrigger === 'burger-label' || resolvedTrigger === 'label';
+  const openWord = menuText || 'Menu';
+  const closeWord = closeText || openWord;
 
   const settings = {
     open,
@@ -181,26 +314,53 @@ const CardNav = ({
   settingsRef.current = settings;
 
   const palette = THEMES[theme] ?? THEMES.dark;
+  const normalizedAccent = String(accentColor ?? '').trim();
+  const lowerAccent = normalizedAccent.toLowerCase();
+  const hasCustomAccent = Boolean(normalizedAccent && lowerAccent !== 'auto' && lowerAccent !== 'default');
+  const resolvedTileText = hasCustomAccent
+    ? (accentTextColor || getReadableInkHex(normalizedAccent, '#ffffff'))
+    : undefined;
+
   const vars = {
     ...palette,
     '--cn-max': `${maxWidth}px`,
-    '--cn-bar': '60px',
-    '--cn-inset': '8px',
+    '--cn-bar': '48px',
+    '--cn-inset': '6px',
     '--cn-gap': '8px',
-    '--cn-radius': '18px',
-    '--cn-logo': '24px',
-    '--cn-card': `${cardHeight}px`
+    '--cn-radius': '16px',
+    '--cn-card': `${cardHeight}px`,
+    ...(hasCustomAccent
+      ? {
+          '--cn-accent': normalizedAccent,
+          '--cn-tile': `linear-gradient(180deg, color-mix(in srgb, ${normalizedAccent} 88%, #ffffff) 0%, ${normalizedAccent} 100%)`,
+          '--cn-tile-rim': `inset 0 0 0 1px color-mix(in srgb, ${normalizedAccent} 60%, #ffffff), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px -8px color-mix(in srgb, ${normalizedAccent} 55%, #000000)`,
+          '--cn-tile-text': resolvedTileText,
+          '--cn-tile-muted': `color-mix(in srgb, ${resolvedTileText} 78%, transparent)`,
+        }
+      : {})
   };
-  if (surface === 'glass') vars['--cn-blur'] = 'blur(20px) saturate(1.6)';
-  if (surface === 'solid') {
+
+  // Surface handling:
+  // - 'default' / 'auto': pure theme surface (no custom color tint)
+  // - 'glass': frosted glass (supports custom colored glass via surfaceStyle)
+  // - 'unstyled' / 'flat': transparent without frame
+  // - 'solid': filled / soft / outlined / gradient / 3d / duotone / holographic
+  if (surface === 'default' || surface === 'auto') {
+    vars['--cn-panel'] = `var(--card, ${palette['--cn-solid']})`;
+    vars['--cn-edge'] = `var(--border, ${palette['--cn-edge']})`;
+    vars['--cn-text'] = `var(--foreground, ${palette['--cn-text']})`;
+    vars['--cn-blur'] = 'none';
+  } else if (surface === 'glass') {
+    vars['--cn-blur'] = 'blur(20px) saturate(1.6)';
+  } else if (surface === 'solid') {
     vars['--cn-panel'] = palette['--cn-solid'];
     vars['--cn-blur'] = 'none';
-  }
-  if (accentColor) {
-    vars['--cn-cta'] = accentColor;
-    vars['--cn-cta-ink'] = contrastInk(accentColor) || '#ffffff';
-    vars['--cn-cta-shadow'] = 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px -6px rgba(0, 0, 0, 0.45)';
-    vars['--cn-cta-hover'] = 'brightness(1.08)';
+  } else if (surface === 'unstyled' || surface === 'flat') {
+    vars['--cn-panel'] = 'transparent';
+    vars['--cn-blur'] = 'none';
+    vars['--cn-shadow'] = 'none';
+    vars['--cn-edge'] = 'transparent';
+    vars['--cn-highlight'] = 'transparent';
   }
 
   const setOpen = next => {
@@ -212,18 +372,45 @@ const CardNav = ({
   setOpenRef.current = setOpen;
 
   useEffect(() => {
+    if (isDropdownMode) return undefined;
+    const root = rootRef.current;
     const panel = panelRef.current;
     const content = contentRef.current;
-    if (!panel || !content) return undefined;
+    if (!root || !panel || !content) return undefined;
+
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const state = { p: settingsRef.current.open ? 1 : 0, v: 0, height: content.offsetHeight, bar: 60 };
+    const measureBounds = () => {
+      const bar = parseFloat(getComputedStyle(panel).getPropertyValue('--cn-bar')) || 48;
+      const inset = parseFloat(getComputedStyle(panel).getPropertyValue('--cn-inset')) || 6;
+      const triggerW = menuRef.current ? Math.ceil(menuRef.current.offsetWidth + inset * 2) : 112;
+      const expandedW = Math.max(triggerW, root.offsetWidth || maxWidth);
+      return {
+        bar,
+        inset,
+        collapsedWidth: Math.min(triggerW, expandedW),
+        expandedWidth: expandedW,
+        height: content.offsetHeight
+      };
+    };
+
+    const initial = measureBounds();
+    const state = {
+      p: settingsRef.current.open ? 1 : 0,
+      v: 0,
+      ...initial
+    };
     let raf = 0;
     let last = 0;
 
     const render = () => {
       const s = settingsRef.current;
-      state.bar = parseFloat(getComputedStyle(panel).getPropertyValue('--cn-bar')) || 60;
-      panel.style.height = `${state.bar + Math.max(0, state.p) * state.height}px`;
+      const clampedP = Math.max(0, state.p);
+      const widthProgress = Math.min(1, clampedP);
+      const currentWidth = state.collapsedWidth + widthProgress * (state.expandedWidth - state.collapsedWidth);
+      panel.style.width = `${currentWidth}px`;
+      panel.style.height = `${state.bar + clampedP * state.height}px`;
+      content.style.width = `${state.expandedWidth}px`;
+
       const cards = cardRefs.current.filter(Boolean);
       const count = cards.length;
       const lag = count > 1 ? Math.min(s.stagger, 0.7 / (count - 1)) : 0;
@@ -245,6 +432,11 @@ const CardNav = ({
           card.style.filter = '';
         }
       });
+    };
+
+    const refresh = () => {
+      Object.assign(state, measureBounds());
+      render();
     };
 
     const tick = now => {
@@ -283,39 +475,34 @@ const CardNav = ({
       }
     };
 
-    engineRef.current = {
-      wake,
-      refresh: () => {
-        state.height = content.offsetHeight;
-        render();
-      }
-    };
+    engineRef.current = { wake, refresh };
 
-    render();
-    const observer = new ResizeObserver(() => {
-      state.height = content.offsetHeight;
-      render();
-    });
+    refresh();
+    const observer = new ResizeObserver(refresh);
     observer.observe(content);
+    observer.observe(root);
+    if (menuRef.current) observer.observe(menuRef.current);
 
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
       engineRef.current = null;
     };
-  }, [items.length, hasCta, narrow]);
+  }, [isDropdownMode, items.length, narrow, resolvedTrigger, openWord, closeWord, maxWidth]);
 
   useLayoutEffect(() => {
+    if (isDropdownMode) return;
     if (open) setShown(true);
     engineRef.current?.refresh();
     engineRef.current?.wake();
-  }, [open]);
+  }, [open, isDropdownMode]);
 
   useEffect(() => {
-    engineRef.current?.refresh();
+    if (!isDropdownMode) engineRef.current?.refresh();
   });
 
   useLayoutEffect(() => {
+    if (isDropdownMode) return undefined;
     const root = rootRef.current;
     if (!root) return undefined;
     const measure = () => setNarrow(root.offsetWidth < NARROW);
@@ -323,13 +510,13 @@ const CardNav = ({
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     return () => observer.disconnect();
-  }, []);
+  }, [isDropdownMode]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (isDropdownMode || !open) return undefined;
     const onPointerDown = event => {
       const target = event.target;
-      if (target instanceof Node && rootRef.current?.contains(target)) return;
+      if (target instanceof Node && panelRef.current?.contains(target)) return;
       setOpenRef.current(false);
     };
     const onKeyDown = event => {
@@ -343,36 +530,25 @@ const CardNav = ({
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, isDropdownMode]);
 
   useEffect(() => () => window.clearTimeout(leaveRef.current), []);
 
   useLayoutEffect(() => {
+    if (isDropdownMode) return;
     const panel = panelRef.current;
     const bar = barRef.current;
     if (!panel || !bar || !introRef.current) return;
     introRef.current = false;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 18;
     panel.animate(
       [
-        { clipPath: `inset(0px ${Math.max(0, (width - height) / 2)}px round ${height / 2}px)`, opacity: 0 },
-        { clipPath: `inset(0px 0px round ${radius}px)`, opacity: 1 }
+        { opacity: 0, transform: 'translateY(-6px) scale(0.96)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
       ],
-      { duration: 820, easing: EASE_OUT, fill: 'backwards' }
+      { duration: 480, easing: EASE_OUT, fill: 'backwards' }
     );
-    Array.from(bar.children).forEach((child, index) => {
-      child.animate(
-        [
-          { opacity: 0, transform: 'translateY(8px)' },
-          { opacity: 1, transform: 'translateY(0)' }
-        ],
-        { duration: 560, delay: 220 + index * 70, easing: EASE_OUT, fill: 'backwards' }
-      );
-    });
-  }, []);
+  }, [isDropdownMode]);
 
   const hover = openOn === 'hover';
 
@@ -388,6 +564,87 @@ const CardNav = ({
     leaveRef.current = window.setTimeout(() => setOpenRef.current(false), 160);
   };
 
+  const renderBurgerGlyph = (isOpened) => (
+    <span className={BURGER} data-open={isOpened ? '' : undefined} aria-hidden="true">
+      <span className={LINE_TOP} />
+      <span className={LINE_BOTTOM} />
+    </span>
+  );
+
+  const renderAnimatedWordLabel = () => (
+    <span className={MENU_LABEL}>
+      <span className={WORD_OPEN} aria-hidden={open}>
+        {openWord}
+      </span>
+      <span className={WORD_CLOSE} aria-hidden={!open}>
+        {closeWord}
+      </span>
+    </span>
+  );
+
+  // Mode 2: Dropdown melayang menggunakan komponen HybridDropdown
+  if (isDropdownMode) {
+    const mergedVars = { ...vars, ...style };
+    const parsedBarHeight = parseFloat(mergedVars['--cn-bar']) || 48;
+    const parsedRadius = parseFloat(mergedVars['--cn-radius']) || 14;
+    const isDefaultSurface = surface === 'default' || surface === 'auto';
+    const resolvedHybridVariant = isDefaultSurface ? 'default' : dropdownVariant;
+    const resolvedHybridColor = isDefaultSurface ? 'auto' : (surfaceColor || 'auto');
+
+    return (
+      <div
+        ref={rootRef}
+        className={[ROOT, `${ROOT}--dropdown`, className].filter(Boolean).join(' ')}
+        data-open={open ? '' : undefined}
+        style={mergedVars}
+      >
+        <HybridDropdown
+          mode="menu"
+          variant={resolvedHybridVariant}
+          color={resolvedHybridColor}
+          size={parsedBarHeight}
+          radius={parsedRadius}
+          openOnHover={hover}
+          align={dropdownAlign}
+          direction={dropdownDirection}
+          menuWidth={maxWidth}
+          showTriangle={dropdownShowTriangle}
+          onOpenChange={nextOpen => setOpen(nextOpen)}
+          triggerLeadingIcon={showBurger ? renderBurgerGlyph(open) : null}
+          triggerLabel={
+            resolvedTrigger === 'burger'
+              ? ''
+              : resolvedTrigger === 'burger-label'
+                ? renderAnimatedWordLabel()
+                : openWord
+          }
+          preserveEmptyTriggerLabel={resolvedTrigger === 'burger'}
+          triggerIcon={resolvedTrigger === 'label'}
+          triggerClassName={surface === 'glass' ? 'backdrop-blur-xl' : ''}
+          style={!isDefaultSurface && (surfaceStyle || effectStyle) ? { ...surfaceStyle, ...effectStyle } : undefined}
+          menuClassName={[
+            '!p-2',
+            surface === 'glass' ? '!backdrop-blur-xl' : '',
+            isDefaultSurface ? '!bg-card !text-card-foreground !border-border' : '',
+          ].filter(Boolean).join(' ')}
+          menuContent={({ close }) => (
+            <DropdownCardsContent
+              items={items}
+              vars={mergedVars}
+              cardEffect={cardEffect}
+              stagger={stagger}
+              speed={speed}
+              LinkComponent={LinkComponent}
+              onLinkClick={onLinkClick}
+              close={close}
+            />
+          )}
+        />
+      </div>
+    );
+  }
+
+  // Mode 1: Melebar menyatu (compact trigger -> unified card panel)
   const anchor = (target, props, children) => {
     if (!target.href) {
       return (
@@ -403,66 +660,37 @@ const CardNav = ({
     );
   };
 
-  const ctaButton = (target, wide) =>
-    anchor(
-      target,
-      {
-        className: wide ? CTA_WIDE : CTA,
-        tabIndex: wide && !open ? -1 : undefined,
-        onClick: event => {
-          target.onClick?.(event);
-          if (wide) setOpen(false);
-        }
-      },
-      target.label
-    );
-
   return (
     <div
       ref={rootRef}
-      className={[ROOT, className].filter(Boolean).join(' ')}
+      className={[ROOT, `${ROOT}--expand`, className].filter(Boolean).join(' ')}
       data-open={open ? '' : undefined}
       data-shown={shown || open ? '' : undefined}
       data-narrow={narrow ? '' : undefined}
       style={{ ...vars, ...style }}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
     >
-      <nav ref={panelRef} className={PANEL} aria-label={ariaLabel}>
+      <nav
+        ref={panelRef}
+        className={PANEL}
+        style={{ ...surfaceStyle, ...effectStyle }}
+        aria-label={ariaLabel}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      >
         <div ref={barRef} className={BAR}>
           <button
             ref={menuRef}
             type="button"
             className={MENU}
-            data-icon-only={menuLabel ? undefined : ''}
+            data-icon-only={resolvedTrigger === 'burger' ? '' : undefined}
             aria-expanded={open}
             aria-controls={contentId}
-            aria-label={menuLabel ? undefined : open ? 'Close menu' : 'Open menu'}
+            aria-label={resolvedTrigger === 'burger' ? (open ? closeWord : openWord) : undefined}
             onClick={() => setOpen(!open)}
           >
-            <span className={BURGER} aria-hidden="true">
-              <span className={LINE_TOP} />
-              <span className={LINE_BOTTOM} />
-            </span>
-            {menuLabel && (
-              <span className={MENU_LABEL}>
-                <span className={WORD_OPEN} aria-hidden={open}>
-                  Menu
-                </span>
-                <span className={WORD_CLOSE} aria-hidden={!open}>
-                  Close
-                </span>
-              </span>
-            )}
+            {showBurger && renderBurgerGlyph(open)}
+            {showLabel && renderAnimatedWordLabel()}
           </button>
-
-          {logo && (
-            <LinkComponent href={logoHref} className={LOGO} aria-label={logoAlt}>
-              {typeof logo === 'string' ? <img src={logo} alt="" draggable={false} /> : logo}
-            </LinkComponent>
-          )}
-
-          {cta && !narrow && ctaButton(cta, false)}
         </div>
 
         <div ref={contentRef} id={contentId} className={CONTENT} aria-hidden={!open}>
@@ -474,7 +702,7 @@ const CardNav = ({
                   cardRefs.current[index] = element;
                 }}
                 className={CARD}
-                data-tinted={item.bgColor ? '' : undefined}
+                data-tinted={item.bgColor || hasCustomAccent ? '' : undefined}
                 style={item.bgColor ? { background: item.bgColor, color: item.textColor } : undefined}
               >
                 <div className={CARD_HEAD}>
@@ -491,6 +719,7 @@ const CardNav = ({
                           'aria-label': link.ariaLabel,
                           tabIndex: open ? undefined : -1,
                           onClick: event => {
+                            if (!link.href || link.href === '#') event.preventDefault();
                             onLinkClick?.(link, item, event);
                             setOpen(false);
                           }
@@ -509,15 +738,6 @@ const CardNav = ({
               </div>
             ))}
           </div>
-          {cta && narrow && (
-            <div
-              ref={element => {
-                cardRefs.current[items.length] = element;
-              }}
-            >
-              {ctaButton(cta, true)}
-            </div>
-          )}
         </div>
         <span className={RIM} />
       </nav>

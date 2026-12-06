@@ -239,7 +239,10 @@ const GooeyNav = ({
   const palette = theme === 'light' ? 'light' : 'dark';
   const pillColor = color || PILLS[palette].color;
   const pillRgb = parse(pillColor);
-  const resolvedIndicatorRadius = Math.max(0, Number(indicatorRadius) || 0);
+  const resolvedIndicatorRadius =
+    indicatorRadius !== undefined && indicatorRadius !== null && Number.isFinite(Number(indicatorRadius))
+      ? Math.max(0, Number(indicatorRadius))
+      : 999;
   const settings = {
     animationTime,
     particleCount,
@@ -719,6 +722,7 @@ const GooeyNav = ({
     engineRef.current = {
       go: index => go(index, true),
       refresh: () => {
+        measure();
         render();
         wake();
       }

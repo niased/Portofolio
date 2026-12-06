@@ -198,15 +198,19 @@ const PillNav = ({
   const hasLogo = Boolean(logo);
   const fill = hoverEffect === 'fill';
   const glide = !fill && (hoverEffect === 'glide' || indicator === 'pill');
-  const resolvedIndicatorRadius = Math.max(0, Number(indicatorRadius) || 0);
+
+  const resolvedIndicatorRadius =
+    indicatorRadius !== undefined && indicatorRadius !== null && Number.isFinite(Number(indicatorRadius))
+      ? Math.max(0, Number(indicatorRadius))
+      : 999;
 
   const settings = {
     hoverEffect,
     indicator,
+    indicatorRadius: resolvedIndicatorRadius,
     activeIndex,
     bounce: clamp(bounce, 0, 1),
-    stretch: clamp(stretch, 0, 1),
-    indicatorRadius: resolvedIndicatorRadius
+    stretch: clamp(stretch, 0, 1)
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -311,7 +315,6 @@ const PillNav = ({
     };
 
     const render = () => {
-      const s = settingsRef.current;
       const glideEl = glideRef.current;
       const ink = inkRef.current;
       const dot = dotRef.current;
@@ -328,10 +331,8 @@ const PillNav = ({
         const half = (width * scale) / 2;
         const center = (state.x0 + state.x1) / 2;
         const inset = (trackHeight * (1 - scale * squash)) / 2;
-        const activeWidth = Math.max(0, width * scale);
-        const activeHeight = Math.max(0, trackHeight - inset * 2);
-        const clipRadius = Math.min(activeWidth / 2, activeHeight / 2, s.indicatorRadius);
-        ink.style.clipPath = `inset(${inset}px ${trackWidth - center - half}px ${inset}px ${center - half}px round ${clipRadius}px)`;
+        const maxInkRadius = Math.min(trackHeight / 2, settingsRef.current.indicatorRadius);
+        ink.style.clipPath = `inset(${inset}px ${trackWidth - center - half}px ${inset}px ${center - half}px round ${maxInkRadius}px)`;
         ink.style.opacity = `${state.alpha}`;
       }
       if (dot) {
@@ -491,7 +492,6 @@ const PillNav = ({
       refresh: () => {
         measure();
         sync();
-        render();
         wake();
       }
     };

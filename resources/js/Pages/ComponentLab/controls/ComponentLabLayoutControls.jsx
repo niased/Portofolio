@@ -98,6 +98,17 @@ const pillItemStyleOptions = [
     { value: 'pill', label: 'Individual Tiles' },
 ];
 
+const cardDisplayModeOptions = [
+    { value: 'expand', label: 'Expand (Melebar menyatu)' },
+    { value: 'dropdown', label: 'Dropdown (HybridDropdown)' },
+];
+
+const cardTriggerStyleOptions = [
+    { value: 'burger-label', label: 'Burger + Label' },
+    { value: 'burger', label: 'Burger icon only' },
+    { value: 'label', label: 'Label text only' },
+];
+
 const cardOpenOnOptions = [
     { value: 'click', label: 'Click' },
     { value: 'hover', label: 'Hover' },
@@ -509,7 +520,7 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
                         suffix="px"
                     />
                     <AutoOrHexColorControl
-                        label={isCard ? 'CTA accent color' : 'Active indicator color'}
+                        label={isCard ? 'Card accent color' : 'Active indicator color'}
                         pickerLabel="Custom HEX color"
                         value={settings.menuColor || 'auto'}
                         onChange={(value) => updateSetting('menuColor', value)}
@@ -542,13 +553,6 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
                                 onChange={(value) => updateSetting('menuWithDropdown', value)}
                             />
                         </>
-                    )}
-                    {isCard && (
-                        <ToggleControl
-                            label="Show CTA button"
-                            checked={settings.menuCardShowCta !== false}
-                            onChange={(value) => updateSetting('menuCardShowCta', value)}
-                        />
                     )}
                 </div>
             </div>
@@ -808,6 +812,8 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
         const isGooey = animation === 'gooey';
         const isPill = animation === 'pill';
         const isCard = animation === 'card';
+        const isUnderline = animation === 'underline';
+        const showIndicatorRadius = !isCard && !isUnderline;
 
         return (
             <>
@@ -912,9 +918,28 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
                 )}
 
                 {isCard && (
-                    <AccordionGroup title="CardNav Dropdown & Motion" defaultOpen>
+                    <AccordionGroup title="Card Menu & Motion" defaultOpen>
                         <SelectControl
-                            label="Trigger"
+                            label="Menu mode"
+                            value={settings.menuCardDisplayMode || 'expand'}
+                            onChange={(value) => updateSetting('menuCardDisplayMode', value)}
+                            options={cardDisplayModeOptions}
+                        />
+                        <SelectControl
+                            label="Trigger style"
+                            value={settings.menuCardTriggerStyle || 'burger-label'}
+                            onChange={(value) => updateSetting('menuCardTriggerStyle', value)}
+                            options={cardTriggerStyleOptions}
+                        />
+                        <TextControl
+                            label="Trigger label"
+                            value={settings.menuCardMenuText ?? 'Menu'}
+                            onChange={(value) => updateSetting('menuCardMenuText', value)}
+                            placeholder="Menu"
+                            disabled={(settings.menuCardTriggerStyle || 'burger-label') === 'burger'}
+                        />
+                        <SelectControl
+                            label="Trigger on"
                             value={settings.menuCardOpenOn || 'click'}
                             onChange={(value) => updateSetting('menuCardOpenOn', value)}
                             options={cardOpenOnOptions}
@@ -952,13 +977,6 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
                             step={5}
                             suffix="%"
                         />
-                        <TextControl
-                            label="CTA label"
-                            value={settings.menuCardCtaLabel ?? 'Get Started'}
-                            onChange={(value) => updateSetting('menuCardCtaLabel', value)}
-                            placeholder="Get Started"
-                            disabled={settings.menuCardShowCta === false}
-                        />
                     </AccordionGroup>
                 )}
 
@@ -991,16 +1009,17 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
                         step={2}
                         suffix="px"
                     />
-                    <RangeControl
-                        label="Indicator radius"
-                        value={Math.min(48, Number(settings.menuIndicatorRadius ?? 48))}
-                        onChange={(value) => updateSetting('menuIndicatorRadius', value)}
-                        min={0}
-                        max={48}
-                        step={2}
-                        suffix="px"
-                        disabled={isCard}
-                    />
+                    {showIndicatorRadius && (
+                        <RangeControl
+                            label="Indicator radius"
+                            value={Math.min(48, Number(settings.menuIndicatorRadius ?? 48))}
+                            onChange={(value) => updateSetting('menuIndicatorRadius', value)}
+                            min={0}
+                            max={48}
+                            step={2}
+                            suffix="px"
+                        />
+                    )}
                 </AccordionGroup>
             </>
         );

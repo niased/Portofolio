@@ -163,14 +163,15 @@ const MENU_DEFAULTS = {
     menuPillItemStyle: "default",
     menuPillBounce: 0.3,
     menuPillStretch: 0.5,
+    menuCardDisplayMode: "expand",
+    menuCardTriggerStyle: "burger-label",
+    menuCardMenuText: "Menu",
     menuCardOpenOn: "click",
     menuCardEffect: "rise",
     menuCardStagger: 0.12,
     menuCardBounce: 0.2,
     menuCardSpeed: 1,
     menuCardHeight: 168,
-    menuCardShowCta: true,
-    menuCardCtaLabel: "Get Started",
 };
 
 const createComponentLabSettings = () => ({
@@ -545,7 +546,7 @@ function ComponentLab({ showcasePath = "/components/showcase" }) {
             Divider: ["dividerLabelAlign", "dividerIcon", "dividerSubtitle", "dividerSurface", "dividerSurfaceColor", "dividerRadius", "dividerPadding", "dividerGap", "dividerSpacing"],
             Sidebar: ["sidebarRailWidth", "sidebarToggleOutside", "sidebarSingleIconOnly", "sidebarWithBurger", "sidebarBurgerOpened", "sidebarColor", "sidebarCompact", "sidebarWithBorder"],
             Navbar: ["navbarBrandName", "navbarTagline", "navbarLogoSrc", "navbarActiveItem", "navbarMenuAlign", "navbarItemGap", "navbarFontSize", "navbarIconSize", "navbarVariant", "navbarColor", "navbarRadius", "navbarEffect", "navbarWithBorder", "navbarContainer", "navbarContainerSize", "navbarCtaLabel", "navbarCtaVariant", "navbarCtaSize", "navbarCtaRadius"],
-            Menu: ["menuAnimationTime", "menuParticleCount", "menuTimeVariance", "menuSpread", "menuGooeyness", "menuWobble", "menuPillHoverEffect", "menuPillIndicator", "menuPillItemStyle", "menuPillBounce", "menuPillStretch", "menuCardOpenOn", "menuCardEffect", "menuCardStagger", "menuCardBounce", "menuCardSpeed", "menuCardHeight", "menuCardCtaLabel", "menuTheme", "menuSurfaceColor", "menuEffect", "menuLayer", "menuRadius", "menuIndicatorRadius"],
+            Menu: ["menuAnimationTime", "menuParticleCount", "menuTimeVariance", "menuSpread", "menuGooeyness", "menuWobble", "menuPillHoverEffect", "menuPillIndicator", "menuPillItemStyle", "menuPillBounce", "menuPillStretch", "menuCardDisplayMode", "menuCardTriggerStyle", "menuCardMenuText", "menuCardOpenOn", "menuCardEffect", "menuCardStagger", "menuCardBounce", "menuCardSpeed", "menuCardHeight", "menuTheme", "menuSurfaceColor", "menuEffect", "menuLayer", "menuRadius", "menuIndicatorRadius"],
             Breadcrumb: ["breadcrumbLevels", "breadcrumbCurrentLabel", "breadcrumbColor", "breadcrumbActiveColor", "breadcrumbVariant", "breadcrumbSurfaceColor", "breadcrumbPaddingX", "breadcrumbPaddingY", "breadcrumbRadius"],
             Burger: ["burgerTransitionDuration", "burgerDisabled", "burgerVariant", "burgerVariantColor", "burgerBoxSize", "burgerRadius"],
         };

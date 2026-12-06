@@ -1,10 +1,10 @@
-import InputError from '@/components/gabungan/InputError';
+import React from 'react';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import CustomCard from '@/components/gabungan/dasar/CustomCard';
+import Typography from '@/components/gabungan/dasar/Typography';
+import Button from '@/components/gabungan/dasar/Button';
+import Input from '@/components/gabungan/inputs/Input';
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -23,36 +23,47 @@ export default function ConfirmPassword() {
         <GuestLayout>
             <Head title="Confirm Password" />
 
-            <Card className="w-full max-w-md mx-auto">
-                <CardHeader>
-                    <CardTitle className="text-xl">Konfirmasi Password</CardTitle>
-                    <CardDescription>
+            <CustomCard
+                variant="auto"
+                color="auto"
+                radius={16}
+                padding="p-6"
+                className="w-full max-w-md mx-auto"
+            >
+                <div className="space-y-1.5 mb-4">
+                    <Typography variant="h4" as="h2" className="text-xl font-semibold">
+                        Konfirmasi Password
+                    </Typography>
+                    <Typography variant="muted" as="p" className="text-sm leading-relaxed">
                         Ini adalah area aman aplikasi. Harap konfirmasikan kata sandi Anda sebelum melanjutkan.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={submit} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="password">Password</Label>
-                            <Input
-                                id="password"
-                                type="password"
-                                name="password"
-                                value={data.password}
-                                autoFocus
-                                onChange={(e) => setData('password', e.target.value)}
-                            />
-                            <InputError message={errors.password} />
-                        </div>
+                    </Typography>
+                </div>
 
-                        <div className="flex justify-end pt-2">
-                            <Button type="submit" disabled={processing}>
-                                Confirm
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
+                <form onSubmit={submit} className="space-y-4">
+                    <Input
+                        id="password"
+                        label="Password"
+                        type="password"
+                        name="password"
+                        value={data.password}
+                        error={errors.password}
+                        autoFocus
+                        onChange={(e) => setData('password', e.target.value)}
+                    />
+
+                    <div className="flex justify-end pt-2">
+                        <Button
+                            type="submit"
+                            variant="filled"
+                            color="auto"
+                            loading={processing}
+                            disabled={processing}
+                        >
+                            Confirm
+                        </Button>
+                    </div>
+                </form>
+            </CustomCard>
         </GuestLayout>
     );
 }

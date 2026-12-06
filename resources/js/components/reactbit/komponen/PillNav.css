@@ -418,7 +418,7 @@
   height: calc(var(--pn-h) + 2px);
   padding: 0 16px;
   border: 0;
-  border-radius: min(18px, var(--pn-indicator-radius, 18px));
+  border-radius: 18px;
   box-sizing: border-box;
   background: none;
   color: var(--pn-strong);

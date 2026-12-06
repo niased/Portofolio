@@ -1,10 +1,10 @@
-import InputError from '@/components/gabungan/InputError';
+import React from 'react';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import CustomCard from '@/components/gabungan/dasar/CustomCard';
+import Typography from '@/components/gabungan/dasar/Typography';
+import Button from '@/components/gabungan/dasar/Button';
+import Input from '@/components/gabungan/inputs/Input';
 
 export default function ResetPassword({ token, email }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -26,62 +26,67 @@ export default function ResetPassword({ token, email }) {
         <GuestLayout>
             <Head title="Reset Password" />
 
-            <Card className="w-full max-w-md mx-auto">
-                <CardHeader>
-                    <CardTitle className="text-xl">Reset Password</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={submit} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                name="email"
-                                value={data.email}
-                                autoComplete="username"
-                                onChange={(e) => setData('email', e.target.value)}
-                            />
-                            <InputError message={errors.email} />
-                        </div>
+            <CustomCard
+                variant="auto"
+                color="auto"
+                radius={16}
+                padding="p-6"
+                className="w-full max-w-md mx-auto"
+            >
+                <div className="mb-4">
+                    <Typography variant="h4" as="h2" className="text-xl font-semibold">
+                        Reset Password
+                    </Typography>
+                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="password">Password Baru</Label>
-                            <Input
-                                id="password"
-                                type="password"
-                                name="password"
-                                value={data.password}
-                                autoComplete="new-password"
-                                autoFocus
-                                onChange={(e) => setData('password', e.target.value)}
-                            />
-                            <InputError message={errors.password} />
-                        </div>
+                <form onSubmit={submit} className="space-y-4">
+                    <Input
+                        id="email"
+                        label="Email"
+                        type="email"
+                        name="email"
+                        value={data.email}
+                        autoComplete="username"
+                        error={errors.email}
+                        onChange={(e) => setData('email', e.target.value)}
+                    />
 
-                        <div className="space-y-2">
-                            <Label htmlFor="password_confirmation">Konfirmasi Password Baru</Label>
-                            <Input
-                                type="password"
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                value={data.password_confirmation}
-                                autoComplete="new-password"
-                                onChange={(e) =>
-                                    setData('password_confirmation', e.target.value)
-                                }
-                            />
-                            <InputError message={errors.password_confirmation} />
-                        </div>
+                    <Input
+                        id="password"
+                        label="Password Baru"
+                        type="password"
+                        name="password"
+                        value={data.password}
+                        autoComplete="new-password"
+                        error={errors.password}
+                        autoFocus
+                        onChange={(e) => setData('password', e.target.value)}
+                    />
 
-                        <div className="flex justify-end pt-2">
-                            <Button type="submit" disabled={processing}>
-                                Reset Password
-                            </Button>
-                        </div>
-                    </form>
-                </CardContent>
-            </Card>
+                    <Input
+                        id="password_confirmation"
+                        label="Konfirmasi Password Baru"
+                        type="password"
+                        name="password_confirmation"
+                        value={data.password_confirmation}
+                        autoComplete="new-password"
+                        error={errors.password_confirmation}
+                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                    />
+
+                    <div className="flex justify-end pt-2">
+                        <Button
+                            type="submit"
+                            variant="filled"
+                            color="auto"
+                            loading={processing}
+                            disabled={processing}
+                        >
+                            Reset Password
+                        </Button>
+                    </div>
+                </form>
+            </CustomCard>
         </GuestLayout>
     );
 }

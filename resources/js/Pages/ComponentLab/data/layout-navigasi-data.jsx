@@ -116,14 +116,15 @@ const defaults = {
     menuPillBounce: 0.3,
     menuPillStretch: 0.5,
     // CardNav options
+    menuCardDisplayMode: 'expand',
+    menuCardTriggerStyle: 'burger-label',
+    menuCardMenuText: 'Menu',
     menuCardOpenOn: 'click',
     menuCardEffect: 'rise',
     menuCardStagger: 0.12,
     menuCardBounce: 0.2,
     menuCardSpeed: 1,
     menuCardHeight: 168,
-    menuCardShowCta: true,
-    menuCardCtaLabel: 'Get Started',
 
     // Breadcrumb
     breadcrumbSize: 14,

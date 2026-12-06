@@ -524,6 +524,8 @@ function MenuPreview({ settings = {} }) {
     const [selectedResource, setSelectedResource] = useState('docs');
     const animation = settings.menuAnimation || 'gooey';
     const isCard = animation === 'card';
+    const isUnderline = animation === 'underline';
+    const supportsIndicatorRadius = !isCard && !isUnderline;
     const showIcons = Boolean(settings.menuShowIcons);
     const withDropdown = Boolean(settings.menuWithDropdown);
 
@@ -557,7 +559,7 @@ function MenuPreview({ settings = {} }) {
                 surfaceColor={settings.menuSurfaceColor || 'auto'}
                 size={Number(settings.menuSize ?? 38)}
                 radius={isCard ? Math.min(32, Number(settings.menuRadius ?? 18)) : Number(settings.menuRadius ?? 48)}
-                indicatorRadius={Number(settings.menuIndicatorRadius ?? 48)}
+                {...(supportsIndicatorRadius ? { indicatorRadius: Number(settings.menuIndicatorRadius ?? 48) } : {})}
                 borderEnabled={Boolean(settings.menuBorderEnabled)}
                 effect={settings.menuEffect || 'none'}
                 hoverEffect={settings.menuHoverEffect !== false}
@@ -573,8 +575,9 @@ function MenuPreview({ settings = {} }) {
                 pillItemStyle={settings.menuPillItemStyle || 'default'}
                 pillBounce={Number(settings.menuPillBounce ?? 0.3)}
                 pillStretch={Number(settings.menuPillStretch ?? 0.5)}
-                cardLogo={<Typography variant="span" size={14} weight="bold">Studio</Typography>}
-                cardCta={settings.menuCardShowCta !== false ? { label: settings.menuCardCtaLabel || 'Get Started', href: '#start' } : undefined}
+                cardDisplayMode={settings.menuCardDisplayMode || 'expand'}
+                cardTriggerStyle={settings.menuCardTriggerStyle || 'burger-label'}
+                cardMenuText={settings.menuCardMenuText ?? 'Menu'}
                 cardOpenOn={settings.menuCardOpenOn || 'click'}
                 cardEffect={settings.menuCardEffect || 'rise'}
                 cardStagger={Number(settings.menuCardStagger ?? 0.12)}
@@ -582,11 +585,6 @@ function MenuPreview({ settings = {} }) {
                 cardSpeed={Number(settings.menuCardSpeed ?? 1)}
                 cardHeight={Number(settings.menuCardHeight ?? 168)}
             />
-            <Typography variant="caption" size={11} color="muted">
-                {isCard
-                    ? 'Klik atau arahkan kursor ke tombol Menu untuk membuka panel navigasi kartu'
-                    : 'Klik item menu di atas untuk melihat animasi perpindahan indikator aktif'}
-            </Typography>
         </div>
     );
 }
