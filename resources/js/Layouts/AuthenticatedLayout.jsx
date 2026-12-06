@@ -1,36 +1,16 @@
 import { Link, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, createContext, useContext } from 'react';
 
-// --- IMPORT LOGO COMPONENT ---
+// --- IMPORT KOMPONEN GABUNGAN ---
 import ApplicationLogo from '@/components/gabungan/dasar/ApplicationLogo';
-
-// --- IMPORT KOMPONEN NOTIFIKASI, CONFIRM MODAL & LOADING ---
-import { Toast, ConfirmModal } from '@/components/gabungan/feedback/Notifikasi';
+import Button from '@/components/gabungan/dasar/Button';
+import Badge from '@/components/gabungan/dasar/Badge';
+import Icon from '@/components/gabungan/dasar/Icon';
+import Typography from '@/components/gabungan/dasar/Typography';
+import HybridDropdown from '@/components/gabungan/inputs/HybridDropdown';
+import { ConfirmModal } from '@/components/gabungan/modals/ConfirmModal';
+import { Toast } from '@/components/gabungan/feedback/Notifikasi';
 import Loading from '@/components/gabungan/feedback/Loading';
-
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-    LayoutDashboard,
-    Package,
-    ArrowLeftRight,
-    History,
-    FileSpreadsheet,
-    User as UserIcon,
-    LogOut,
-    Sun,
-    Moon,
-    Menu,
-    X,
-    ChevronDown,
-    ChevronUp,
-    Shield,
-} from 'lucide-react';
 
 const ConfirmContext = createContext();
 export const useConfirm = () => useContext(ConfirmContext);
@@ -95,13 +75,13 @@ export default function AuthenticatedLayout({ header, children }) {
         onConfirm: null,
     });
 
-    const confirm = ({ 
-        title, 
-        message, 
-        variant = 'danger', 
-        confirmText = 'Ya, Lanjutkan', 
-        cancelText = 'Batal', 
-        onConfirm 
+    const confirm = ({
+        title,
+        message,
+        variant = 'danger',
+        confirmText = 'Ya, Lanjutkan',
+        cancelText = 'Batal',
+        onConfirm
     }) => {
         setConfirmState({
             isOpen: true,
@@ -165,14 +145,67 @@ export default function AuthenticatedLayout({ header, children }) {
         }
     }, [isDark]);
 
-    const getRoleBadgeStyle = (role) => {
+    const getRoleBadgeColor = (role) => {
         switch (role) {
             case 'admin':
-                return 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
+                return 'red';
             case 'staff':
-                return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
+                return 'blue';
             default:
-                return 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border-slate-500/30';
+                return 'slate';
+        }
+    };
+
+    const navItems = [
+        { routeName: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+        { routeName: 'barang.index', label: 'Master Barang', icon: 'box' },
+        { routeName: 'transaksi.index', label: 'Transaksi Stok', icon: 'Switch' },
+        { routeName: 'history-moving.index', label: 'History Moving', icon: 'history' },
+        { routeName: 'laporan.index', label: 'Laporan Bulanan', icon: 'fileSpreadsheet' },
+    ];
+
+    const profileDropdownOptions = [
+        {
+            type: 'custom',
+            disabled: true,
+            render: () => (
+                <div className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl mb-1 select-none">
+                    <Typography variant="small" as="p" className="font-bold text-slate-900 dark:text-white text-sm">
+                        {user?.name || 'User'}
+                    </Typography>
+                    <div className="mt-1 mb-1">
+                        <Badge
+                            variant="soft"
+                            color={getRoleBadgeColor(user?.role)}
+                            size="xs"
+                            className="uppercase tracking-wider text-[10px] font-extrabold"
+                        >
+                            {user?.role || 'User'}
+                        </Badge>
+                    </div>
+                    <Typography variant="caption" as="p" className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {user?.email}
+                    </Typography>
+                </div>
+            ),
+        },
+        {
+            value: 'profile',
+            label: 'Edit Profile',
+            icon: <Icon name="user" size={16} color="currentColor" className="text-slate-400" />,
+        },
+        {
+            value: 'logout',
+            label: 'Log Out',
+            icon: <Icon name="logout" size={16} color="currentColor" className="text-rose-500" />,
+        },
+    ];
+
+    const handleProfileMenuSelect = (val) => {
+        if (val === 'profile') {
+            router.visit(getRoute('profile.edit'));
+        } else if (val === 'logout') {
+            router.post(getRoute('logout'));
         }
     };
 
@@ -262,14 +295,22 @@ export default function AuthenticatedLayout({ header, children }) {
 
                             {/* Tools, Theme, Role & Profil Dropdown */}
                             <div className="flex items-center gap-2 sm:gap-3">
-                                <button
+                                <Button
                                     type="button"
+                                    variant="ghost"
+                                    color="auto"
+                                    size="sm"
+                                    radius={12}
                                     onClick={toggleTheme}
-                                    className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-all focus:outline-none active:scale-95 border border-transparent hover:border-slate-300/50 dark:hover:border-white/10 cursor-pointer"
+                                    className="p-2.5 h-10 w-10 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 border border-transparent hover:border-slate-300/50 dark:hover:border-white/10"
                                     title="Ganti Tema"
                                 >
-                                    {isDark ? <Sun className="w-5 h-5 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" /> : <Moon className="w-5 h-5 text-blue-600" />}
-                                </button>
+                                    {isDark ? (
+                                        <Icon name="sun" size={20} color="currentColor" className="text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
+                                    ) : (
+                                        <Icon name="moon" size={20} color="currentColor" className="text-blue-600" />
+                                    )}
+                                </Button>
 
                                 {user?.role === 'admin' && (
                                     <Link
@@ -280,136 +321,75 @@ export default function AuthenticatedLayout({ header, children }) {
                                                 : 'text-slate-600 dark:text-slate-300 border-transparent hover:text-blue-600 dark:hover:text-amber-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/60'
                                         }`}
                                     >
-                                        <Shield className="w-4 h-4 text-amber-500" />
+                                        <Icon name="Shield" size={16} color="currentColor" className="text-amber-500" />
                                         <span className="hidden lg:inline">Admin Panel</span>
                                     </Link>
                                 )}
 
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
+                                <HybridDropdown
+                                    mode="menu"
+                                    options={profileDropdownOptions}
+                                    onChange={handleProfileMenuSelect}
+                                    align="right"
+                                    radius={12}
+                                    menuClassName="w-60 rounded-2xl p-1.5 z-[60]"
+                                    renderTrigger={({ isOpen, toggle }) => (
                                         <button
                                             type="button"
-                                            className="inline-flex items-center gap-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-white/10 px-3.5 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 transition duration-200 shadow-sm outline-none focus:ring-2 focus:ring-amber-500/40 hover:bg-slate-200/60 dark:hover:bg-slate-700/80 active:scale-98 cursor-pointer"
+                                            onClick={toggle}
+                                            className="inline-flex items-center gap-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-white/10 px-3.5 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 transition duration-200 shadow-sm outline-none focus:ring-2 focus:ring-amber-500/40 hover:bg-slate-200/60 dark:hover:bg-slate-700/80 active:scale-[0.98] cursor-pointer"
                                         >
                                             <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-amber-500 text-white flex items-center justify-center font-extrabold text-xs shadow-sm">
                                                 {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
                                             </div>
                                             <span className="hidden sm:inline font-medium">{user?.name}</span>
-                                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                                            <Icon
+                                                name="chevronDown"
+                                                size={16}
+                                                color="currentColor"
+                                                className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                                            />
                                         </button>
-                                    </DropdownMenuTrigger>
+                                    )}
+                                />
 
-                                    <DropdownMenuContent align="end" className="w-60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl p-1.5 z-[60]">
-                                        <div className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl mb-1">
-                                            <p className="font-bold text-slate-900 dark:text-white text-sm">{user?.name}</p>
-                                            <div className="mt-1 mb-1">
-                                                <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md border ${getRoleBadgeStyle(user?.role)}`}>
-                                                    {user?.role || 'User'}
-                                                </span>
-                                            </div>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
-                                        </div>
-
-                                        <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10 my-1" />
-                                        
-                                        <DropdownMenuItem className="p-0 focus:bg-transparent">
-                                            <Link href={getRoute('profile.edit')} className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
-                                                <UserIcon className="w-4 h-4 text-slate-400" /> Edit Profile
-                                            </Link>
-                                        </DropdownMenuItem>
-
-                                        <DropdownMenuItem className="p-0 focus:bg-transparent">
-                                            <Link href={getRoute('logout')} method="post" as="button" className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors text-left cursor-pointer">
-                                                <LogOut className="w-4 h-4" /> Log Out
-                                            </Link>
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-
-                                <button
+                                <Button
                                     type="button"
+                                    variant="soft"
+                                    color="auto"
+                                    size="sm"
+                                    radius={12}
                                     onClick={() => setShowingNavigationDropdown(!showingNavigationDropdown)}
-                                    className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 md:hidden cursor-pointer"
+                                    className="p-2.5 h-10 w-10 md:hidden"
+                                    aria-label="Toggle Menu Navigasi"
                                 >
-                                    {showingNavigationDropdown ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                                </button>
+                                    <Icon name={showingNavigationDropdown ? 'close' : 'menu'} size={20} color="currentColor" />
+                                </Button>
                             </div>
                         </div>
                     </div>
 
-                    {/* TIER 2: Main Navigation Menu (Dashboard, Master Barang, Transaksi Stok, History Moving, Laporan Bulanan) */}
+                    {/* TIER 2: Main Navigation Menu */}
                     <div 
                         className={`hidden md:flex justify-center w-full transition-all duration-300 ease-in-out z-40 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 dark:from-slate-900 dark:via-blue-950 dark:to-slate-900 border-b border-blue-800/80 dark:border-blue-900/60 shadow-md ${
                             isNavOpen ? 'max-h-14 opacity-100 overflow-visible' : 'max-h-0 opacity-0 overflow-hidden'
                         }`}
                     >
                         <nav className="w-full max-w-screen-2xl px-6 sm:px-12 flex h-14 items-center gap-6 sm:gap-8">
-                            
-                            {/* 1. DASHBOARD */}
-                            <Link
-                                href={getRoute('dashboard')}
-                                className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
-                                    checkActive('dashboard')
-                                        ? 'border-amber-400 text-amber-300 font-bold'
-                                        : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
-                                }`}
-                            >
-                                <LayoutDashboard className="w-4 h-4" />
-                                <span>Dashboard</span>
-                            </Link>
-
-                            {/* 2. MASTER BARANG */}
-                            <Link
-                                href={getRoute('barang.index')}
-                                className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
-                                    checkActive('barang.index')
-                                        ? 'border-amber-400 text-amber-300 font-bold'
-                                        : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
-                                }`}
-                            >
-                                <Package className="w-4 h-4" />
-                                <span>Master Barang</span>
-                            </Link>
-
-                            {/* 3. TRANSAKSI STOK */}
-                            <Link
-                                href={getRoute('transaksi.index')}
-                                className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
-                                    checkActive('transaksi.index')
-                                        ? 'border-amber-400 text-amber-300 font-bold'
-                                        : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
-                                }`}
-                            >
-                                <ArrowLeftRight className="w-4 h-4" />
-                                <span>Transaksi Stok</span>
-                            </Link>
-
-                            {/* 4. HISTORY MOVING */}
-                            <Link
-                                href={getRoute('history-moving.index')}
-                                className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
-                                    checkActive('history-moving.index')
-                                        ? 'border-amber-400 text-amber-300 font-bold'
-                                        : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
-                                }`}
-                            >
-                                <History className="w-4 h-4" />
-                                <span>History Moving</span>
-                            </Link>
-
-                            {/* 5. LAPORAN BULANAN */}
-                            <Link
-                                href={getRoute('laporan.index')}
-                                className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
-                                    checkActive('laporan.index')
-                                        ? 'border-amber-400 text-amber-300 font-bold'
-                                        : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
-                                }`}
-                            >
-                                <FileSpreadsheet className="w-4 h-4" />
-                                <span>Laporan Bulanan</span>
-                            </Link>
-
+                            {navItems.map((item) => (
+                                <Link
+                                    key={item.routeName}
+                                    href={getRoute(item.routeName)}
+                                    className={`flex items-center gap-2 px-1 h-full font-medium text-sm transition-all duration-200 outline-none border-b-[3px] ${
+                                        checkActive(item.routeName)
+                                            ? 'border-amber-400 text-amber-300 font-bold'
+                                            : 'border-transparent text-white/80 hover:text-white hover:border-white/50'
+                                    }`}
+                                >
+                                    <Icon name={item.icon} size={16} color="currentColor" />
+                                    <span>{item.label}</span>
+                                </Link>
+                            ))}
                         </nav>
                     </div>
 
@@ -420,62 +400,25 @@ export default function AuthenticatedLayout({ header, children }) {
                         className="hidden md:flex absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 items-center justify-center shadow-md opacity-0 group-hover:opacity-100 hover:scale-110 hover:border-amber-500 dark:hover:border-amber-500 hover:text-amber-500 dark:hover:text-amber-400 transition-all duration-300 cursor-pointer pointer-events-none group-hover:pointer-events-auto"
                         title={isNavOpen ? "Sembunyikan Navigasi" : "Tampilkan Navigasi"}
                     >
-                        {isNavOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        <Icon name={isNavOpen ? 'chevronUp' : 'chevronDown'} size={16} color="currentColor" />
                     </button>
 
                     {/* Mobile Navigation Drawer */}
                     {showingNavigationDropdown && (
                         <div className="md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-b border-slate-200 dark:border-white/10 px-4 py-4 space-y-2 animate-in slide-in-from-top duration-200">
-                            <Link 
-                                href={getRoute('dashboard')} 
-                                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    checkActive('dashboard') 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <LayoutDashboard className="w-4 h-4" /> Dashboard
-                            </Link>
-                            <Link 
-                                href={getRoute('barang.index')} 
-                                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    checkActive('barang.index') 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <Package className="w-4 h-4" /> Master Barang
-                            </Link>
-                            <Link 
-                                href={getRoute('transaksi.index')} 
-                                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    checkActive('transaksi.index') 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <ArrowLeftRight className="w-4 h-4" /> Transaksi Stok
-                            </Link>
-                            <Link 
-                                href={getRoute('history-moving.index')} 
-                                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    checkActive('history-moving.index') 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <History className="w-4 h-4" /> History Moving
-                            </Link>
-                            <Link 
-                                href={getRoute('laporan.index')} 
-                                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                                    checkActive('laporan.index') 
-                                        ? 'bg-blue-600 text-white shadow-sm' 
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
-                            >
-                                <FileSpreadsheet className="w-4 h-4" /> Laporan Bulanan
-                            </Link>
+                            {navItems.map((item) => (
+                                <Link 
+                                    key={item.routeName}
+                                    href={getRoute(item.routeName)} 
+                                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                                        checkActive(item.routeName) 
+                                            ? 'bg-blue-600 text-white shadow-sm' 
+                                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                    <Icon name={item.icon} size={16} color="currentColor" /> {item.label}
+                                </Link>
+                            ))}
 
                             {user?.role === 'admin' && (
                                 <Link 
@@ -486,7 +429,7 @@ export default function AuthenticatedLayout({ header, children }) {
                                             : 'text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
                                     }`}
                                 >
-                                    <Shield className="w-4 h-4" /> Kelola User (Admin)
+                                    <Icon name="Shield" size={16} color="currentColor" /> Kelola User (Admin)
                                 </Link>
                             )}
                         </div>
