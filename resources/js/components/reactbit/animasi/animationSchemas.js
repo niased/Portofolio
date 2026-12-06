@@ -2,8 +2,7 @@
  * Props reference for the React Bits border & animation effects included in this package.
  * Defaults match the source components in this folder.
  */
-export const ANIMATION_SCHEMAS = {
-    'star-border': {
+export const ANIMATION_SCHEMAS = {'star-border': {
         label: 'Star Border',
         mode: 'wrapper',
         dependency: null,
