@@ -16,7 +16,7 @@ function truncateDisplayWords(value, maxWords = MAX_TRIGGER_WORDS) {
     // "[object Object]".
     if (typeof value !== 'string') return value ?? '';
 
-    const text = value.trim().replace(/\\s+/g, ' ');
+    const text = value.trim().replace(/\s+/g, ' ');
     if (!text) return '';
 
     const words = text.split(' ');
@@ -716,7 +716,6 @@ export default function HybridDropdown({
         return (
             <div
                 ref={containerRef}
-                onMouseEnter={handleHoverEnter}
                 onMouseLeave={handleHoverLeave}
                 className={`relative inline-flex ${isFullWidth ? 'w-full' : 'w-fit'} min-w-0 max-w-full ${className}`}
                 style={{
@@ -773,7 +772,14 @@ export default function HybridDropdown({
                             )
                         )}
                     </span>
-                    {triggerIcon && <Icon name="chevronDown" size={triggerIconSize} color="currentColor" className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />}
+                    {triggerIcon && (
+                        <span
+                            onMouseEnter={handleHoverEnter}
+                            className="inline-flex shrink-0 items-center justify-center rounded p-0.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+                        >
+                            <Icon name="chevronDown" size={triggerIconSize} color="currentColor" className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                        </span>
+                    )}
                     {selectedCountBadge}
                 </button>
 
@@ -826,7 +832,6 @@ export default function HybridDropdown({
     return (
         <div
             ref={containerRef}
-            onMouseEnter={handleHoverEnter}
             onMouseLeave={handleHoverLeave}
             style={style}
             className={`relative w-full min-w-0 ${className}`}
@@ -874,8 +879,9 @@ export default function HybridDropdown({
                         disabled={disabled}
                         tabIndex={-1}
                         aria-label={isOpen ? 'Close options' : 'Open options'}
+                        onMouseEnter={handleHoverEnter}
                         onClick={(event) => { event.stopPropagation(); handleTriggerClick(); }}
-                        className="rounded p-1 text-neutral-400 transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
+                        className="rounded p-1 text-neutral-400 transition-colors hover:bg-black/5 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
                     >
                         <Icon name="chevronDown" size={16} color="currentColor" className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                     </button>

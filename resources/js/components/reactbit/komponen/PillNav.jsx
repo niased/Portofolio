@@ -738,6 +738,14 @@ const PillNav = ({
     </>
   );
 
+  const inkFace = item => {
+    const base = face(item);
+    if (item.renderTrigger) {
+      return item.renderTrigger({ content: base, className: '', overlay: true });
+    }
+    return base;
+  };
+
   return (
     <nav
       ref={rootRef}
@@ -822,7 +830,7 @@ const PillNav = ({
               <div ref={inkRef} className={INK} aria-hidden="true">
                 {items.map((item, index) => (
                   <span key={`${item.label}-${index}`} className={INK_ITEM}>
-                    {face(item)}
+                    {inkFace(item)}
                   </span>
                 ))}
               </div>
@@ -881,7 +889,7 @@ const PillNav = ({
         <div ref={measureListRef} className={LIST}>
           {items.map((item, index) => (
             <span key={`${item.label}-${index}`} className={INK_ITEM}>
-              {face(item)}
+              {inkFace(item)}
             </span>
           ))}
         </div>

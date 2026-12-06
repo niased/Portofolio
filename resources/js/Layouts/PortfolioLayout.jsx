@@ -192,9 +192,15 @@ function BrandMark() {
 function NavLinksGroup({
     currentPath,
     darkTheme,
-    menuAnimation = "gooey",
+    menuAnimation = "pill",
     menuVariant = "unstyled",
     menuColor = "#92FF1C",
+    pillHoverEffect = "glide",
+    pillIndicator = "pill",
+    pillItemStyle = "default",
+    pillBounce = 0.3,
+    pillStretch = 0.5,
+    pillNavProps = {},
 }) {
     const resolvedActiveIndex = Math.max(
         0,
@@ -250,6 +256,20 @@ function NavLinksGroup({
                 activeTextColor="#09090B"
                 theme={darkTheme ? "dark" : "light"}
                 size={36}
+                pillHoverEffect={pillHoverEffect}
+                pillIndicator={pillIndicator}
+                pillItemStyle={pillItemStyle}
+                pillBounce={pillBounce}
+                pillStretch={pillStretch}
+                pillNavProps={{
+                    ...pillNavProps,
+                    className: [
+                        "[&_.pill-nav\_\_item]:!text-neutral-950",
+                        pillNavProps?.className || "",
+                    ]
+                        .filter(Boolean)
+                        .join(" "),
+                }}
                 onChange={(_idx, selectedItem) => {
                     if (selectedItem?.routeHref && !isPathActive(currentPath, selectedItem.routeHref)) {
                         router.visit(selectedItem.routeHref);
@@ -273,9 +293,15 @@ export default function PortfolioLayout({
     mainFluid = true,
     outerSurfaceClassName = "",
     outerSurfaceStyle = {},
-    menuAnimation = "gooey",
+    menuAnimation = "pill",
     menuVariant = "unstyled",
     menuColor = "#92FF1C",
+    pillHoverEffect = "glide",
+    pillIndicator = "pill",
+    pillItemStyle = "default",
+    pillBounce = 0.3,
+    pillStretch = 0.5,
+    pillNavProps = {},
 }) {
     const { url = "/" } = usePage();
 
@@ -330,6 +356,20 @@ export default function PortfolioLayout({
         .filter(Boolean)
         .join(" ");
 
+    const navProps = {
+        currentPath,
+        darkTheme,
+        menuAnimation,
+        menuVariant,
+        menuColor,
+        pillHoverEffect,
+        pillIndicator,
+        pillItemStyle,
+        pillBounce,
+        pillStretch,
+        pillNavProps,
+    };
+
     const renderTopNavbar = ({ isScrolled }) => {
         if (isScrolled) return null;
 
@@ -363,13 +403,7 @@ export default function PortfolioLayout({
                     </div>
                 }
             >
-                <NavLinksGroup
-                    currentPath={currentPath}
-                    darkTheme={darkTheme}
-                    menuAnimation={menuAnimation}
-                    menuVariant={menuVariant}
-                    menuColor={menuColor}
-                />
+                <NavLinksGroup {...navProps} />
             </Navbar>
         );
     };
@@ -416,10 +450,7 @@ export default function PortfolioLayout({
                 <BrandMark />
 
                 <div className="flex min-w-0 flex-1 justify-center">
-                    <NavLinksGroup
-                        currentPath={currentPath}
-                        darkTheme={darkTheme}
-                    />
+                    <NavLinksGroup {...navProps} />
                 </div>
 
                 <div className="mr-0.5 flex shrink-0 items-center">
