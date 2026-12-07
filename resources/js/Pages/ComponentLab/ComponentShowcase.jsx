@@ -8,6 +8,7 @@ import Icon from "@/components/gabungan/dasar/Icon";
 import Divider from "@/components/gabungan/layouts/Divider";
 import { Grid } from "@/components/gabungan/layouts/Grid";
 import { Section } from "@/components/gabungan/layouts/Layout";
+import Menu from "@/components/gabungan/layouts/Menu";
 import { allComponents, createDefaultSettings } from "./previews";
 import ComponentPreview from "./ComponentLabPreview";
 import { extractComponentProps } from "./ComponentLabPropsGenerator";
@@ -33,9 +34,6 @@ const LARGE_COMPONENTS = new Set([
     "DataTable",
     "PivotTable",
     "TabelPivot",
-    "Filter",
-    "Pagination",
-    "Pagenation",
     "Map",
     "Sidebar",
     "Header",
@@ -45,8 +43,6 @@ const LARGE_COMPONENTS = new Set([
     "Chart",
     "Stepper",
     "Tabs",
-    "Breadcrumb",
-    "Breadcrumbs",
     "Layout",
     "Grid",
     "Section",
@@ -75,6 +71,11 @@ const MEDIUM_COMPONENTS = new Set([
     "Divider",
     "Skeleton",
     "EmptyState",
+    "Filter",
+    "Pagination",
+    "Pagenation",
+    "Breadcrumb",
+    "Breadcrumbs",
 ]);
 
 const SMALL_COMPONENTS = new Set([
@@ -156,6 +157,15 @@ function getComponentSizeTier(componentName) {
         return "small";
     }
 
+    if (
+        lower.includes("filter")
+        || lower.includes("pagination")
+        || lower.includes("pagenation")
+        || lower.includes("breadcrumb")
+    ) {
+        return "medium";
+    }
+
     if (MEDIUM_COMPONENTS.has(normalized) || lower.includes("card")) {
         return "medium";
     }
@@ -167,8 +177,6 @@ function getComponentSizeTier(componentName) {
         || lower.includes("tabel")
         || lower.includes("pivot")
         || lower.includes("map")
-        || lower.includes("filter")
-        || lower.includes("pagination")
     ) {
         return "large";
     }
@@ -678,6 +686,16 @@ export default function ComponentShowcase({ labPath = "/components" }) {
         [catalogComponents]
     );
 
+    const categoryMenuItems = useMemo(
+        () => categoryTabs.map((cat) => ({ key: cat, label: cat })),
+        [categoryTabs]
+    );
+
+    const activeCategoryIndex = useMemo(() => {
+        const idx = categoryTabs.indexOf(selectedCategory);
+        return idx >= 0 ? idx : 0;
+    }, [categoryTabs, selectedCategory]);
+
     const visibleComponents = useMemo(() => {
         if (selectedCategory === "All") return catalogComponents;
         return catalogComponents.filter((item) => item.category === selectedCategory);
@@ -1013,24 +1031,20 @@ export default function ComponentShowcase({ labPath = "/components" }) {
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        {categoryTabs.map((cat) => {
-                            const isActive = selectedCategory === cat;
-                            return (
-                                <Button
-                                    key={cat}
-                                    width="auto"
-                                    size={34}
-                                    radius={10}
-                                    variant={isActive ? "filled" : "ghost"}
-                                    color={isActive ? "auto" : "default"}
-                                    onClick={() => setSelectedCategory(cat)}
-                                >
-                                    <span>{cat}</span>
-                                </Button>
-                            );
-                        })}
-                    </div>
+                    <Menu
+                        animation="gooey"
+                        variant="unstyled"
+                        color="auto"
+                        size={34}
+                        indicatorRadius={10}
+                        items={categoryMenuItems}
+                        activeIndex={activeCategoryIndex}
+                        className="flex-wrap [&_.gooey-nav\_\_list]:!flex-wrap"
+                        onChange={(idx) => {
+                            const nextCat = categoryTabs[idx];
+                            if (nextCat) setSelectedCategory(nextCat);
+                        }}
+                    />
 
                     <div className="flex flex-wrap items-center gap-2">
                         <Button

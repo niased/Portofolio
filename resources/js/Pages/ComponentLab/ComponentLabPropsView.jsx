@@ -6,6 +6,7 @@ import Badge from "@/components/gabungan/dasar/Badge";
 import CustomCard from "@/components/gabungan/dasar/CustomCard";
 import Divider from "@/components/gabungan/layouts/Divider";
 import Tabel from "@/components/gabungan/tables/Tabel";
+import Menu from "@/components/gabungan/layouts/Menu";
 import {
     extractComponentProps,
     generateComponentJsx,
@@ -64,6 +65,66 @@ export default function ComponentPropsView({
     const customizedEntries = useMemo(
         () => allPropEntries.filter((item) => item.isShownInCustomized),
         [allPropEntries]
+    );
+
+    const filterMenuItems = useMemo(
+        () => [
+            {
+                key: "customized",
+                label: (
+                    <span className="inline-flex items-center gap-1.5">
+                        <span>Customized</span>
+                        <Badge
+                            count={customizedEntries.length}
+                            showZero
+                            size="xs"
+                            variant={!showAllProps ? "filled" : "soft"}
+                            color="green"
+                        />
+                    </span>
+                ),
+            },
+            {
+                key: "all",
+                label: (
+                    <span className="inline-flex items-center gap-1.5">
+                        <span>All props</span>
+                        <Badge
+                            count={allPropEntries.length}
+                            showZero
+                            size="xs"
+                            variant={showAllProps ? "filled" : "soft"}
+                            color={showAllProps ? "blue" : "slate"}
+                        />
+                    </span>
+                ),
+            },
+        ],
+        [customizedEntries.length, allPropEntries.length, showAllProps]
+    );
+
+    const syntaxMenuItems = useMemo(
+        () => [
+            {
+                key: "=",
+                label: (
+                    <span className="inline-flex items-center gap-1">
+                        <span className="font-mono">=</span>
+                        <span>JSX</span>
+                    </span>
+                ),
+            },
+            {
+                key: ":",
+                label: (
+                    <span className="inline-flex items-center gap-1">
+                        <span className="font-mono">:</span>
+                        <span>Map</span>
+                    </span>
+                ),
+            },
+        ],
+        []
     );
 
     const jsxCode = useMemo(() => {
@@ -207,80 +268,32 @@ export default function ComponentPropsView({
     return (
         <div className="flex min-h-[320px] w-full min-w-0 flex-col gap-5 bg-neutral-50 p-5 text-neutral-900 dark:bg-[#100f13] dark:text-neutral-100 sm:min-h-[380px] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                        width="auto"
-                        size={32}
-                        radius={8}
-                        variant={!showAllProps ? "filled" : "outlined"}
-                        color={!showAllProps ? "auto" : "default"}
-                        onClick={() => setShowAllProps(false)}
-                        typographyProps={{ size: 12, weight: "medium" }}
-                    >
-                        <span>Customized</span>
-                        <Badge
-                            count={customizedEntries.length}
-                            showZero
-                            size="xs"
-                            variant={!showAllProps ? "filled" : "soft"}
-                            color="green"
-                        />
-                    </Button>
-
-                    <Button
-                        width="auto"
-                        size={32}
-                        radius={8}
-                        variant={showAllProps ? "filled" : "outlined"}
-                        color={showAllProps ? "auto" : "default"}
-                        onClick={() => setShowAllProps(true)}
-                        typographyProps={{ size: 12, weight: "medium" }}
-                    >
-                        <span>All props</span>
-                        <Badge
-                            count={allPropEntries.length}
-                            showZero
-                            size="xs"
-                            variant={showAllProps ? "filled" : "soft"}
-                            color={showAllProps ? "blue" : "slate"}
-                        />
-                    </Button>
-                </div>
+                <Menu
+                    animation="minimal"
+                    variant="default"
+                    color="auto"
+                    size={32}
+                    radius={10}
+                    indicatorRadius={8}
+                    items={filterMenuItems}
+                    activeIndex={showAllProps ? 1 : 0}
+                    onChange={(idx) => setShowAllProps(idx === 1)}
+                    typographyProps={{ size: 12, weight: "medium" }}
+                />
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <div
-                        role="group"
-                        aria-label="Prop assignment syntax"
-                        className="inline-flex items-center rounded-lg border border-neutral-200 bg-white p-0.5 dark:border-white/10 dark:bg-neutral-900"
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setPropSyntax("=")}
-                            title="Format JSX (=)"
-                            className={`inline-flex h-7 items-center gap-1 rounded-md px-2.5 font-mono text-xs font-medium transition ${
-                                propSyntax === "="
-                                    ? "bg-neutral-900 text-lime-300 dark:bg-lime-400/20 dark:text-lime-300"
-                                    : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-                            }`}
-                        >
-                            <span>=</span>
-                            <span className="font-sans text-[11px]">JSX</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setPropSyntax(":")}
-                            title="Format Key: Value (:)"
-                            className={`inline-flex h-7 items-center gap-1 rounded-md px-2.5 font-mono text-xs font-medium transition ${
-                                propSyntax === ":"
-                                    ? "bg-neutral-900 text-lime-300 dark:bg-lime-400/20 dark:text-lime-300"
-                                    : "text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
-                            }`}
-                        >
-                            <span>:</span>
-                            <span className="font-sans text-[11px]">Map</span>
-                        </button>
-                    </div>
+                    <Menu
+                        animation="minimal"
+                        variant="default"
+                        color="auto"
+                        size={28}
+                        radius={8}
+                        indicatorRadius={6}
+                        items={syntaxMenuItems}
+                        activeIndex={propSyntax === ":" ? 1 : 0}
+                        onChange={(idx) => setPropSyntax(idx === 1 ? ":" : "=")}
+                        typographyProps={{ size: 11, weight: "medium" }}
+                    />
 
                     <Button
                         width="auto"
