@@ -19,9 +19,45 @@ import {
 import FormModal from "@/components/gabungan/modals/FormModal";
 import ConfirmModal from "@/components/gabungan/modals/ConfirmModal";
 import { getModalFooterButtonProps } from "@/components/gabungan/modals/ModalLogic";
+import { normalizeVariantName, normalizeThreeDSides, getThreeDClasses, getVariantColorStyle } from "@/components/gabungan/theme/Style";
 import { resolveIconRenderMode } from "@/Pages/ComponentLab/controls/ComponentLabDasarLogic";
 import { getBackgroundSchema } from "@/components/reactbit/backgrounds/BackgroundRegistry";
 import { getAnimationSchema } from "@/components/reactbit/animasi/AnimationRegistry";
+
+function resolveThreeDPreviewOverride({ variant, color, threeDSides, threeDDepth, effect, borderEnabled }) {
+    const normalized = normalizeVariantName(variant, "auto");
+    if (normalized !== "3d") return { className: "", style: {} };
+
+    const sides = normalizeThreeDSides(threeDSides);
+    const depth = Number(threeDDepth ?? 4) || 4;
+    const rawColor = (color || "auto").trim();
+    const effectiveColor = rawColor === "default" ? "#1e293b" : rawColor;
+
+    const { className } = getThreeDClasses(rawColor, sides, depth, false);
+    const variantStyle = getVariantColorStyle({
+        variant: "3d",
+        color: effectiveColor,
+        threeDSides: sides,
+        threeDDepth: depth,
+        threeDBevel: false,
+    });
+
+    // Let base filled surface handle adaptive light/dark text contrast unless explicit light/dark color needs override
+    const resolvedStyle = { ...variantStyle };
+    if (rawColor.toLowerCase() === "auto" || rawColor.toLowerCase() === "theme") {
+        delete resolvedStyle.color;
+    }
+
+    // Keep user's custom border or shadow effect intact if explicitly enabled
+    if (borderEnabled) {
+        delete resolvedStyle.borderColor;
+    }
+    if (effect && effect !== "none") {
+        delete resolvedStyle.boxShadow;
+    }
+
+    return { className, style: resolvedStyle };
+}
 
 function resolveBackgroundProps(background, values = {}) {
     const schema = getBackgroundSchema(background);
@@ -96,13 +132,24 @@ export default function DasarPreview({ name, settings }) {
         case "Button": {
             const buttonLayer = settings.buttonLayer || "normal";
             const resolvedButtonColor = (settings.buttonColor ?? "").trim() || "auto";
+            const resolvedVariant = normalizeVariantName(settings.buttonVariant, "auto");
+            const threeDOverride = resolveThreeDPreviewOverride({
+                variant: resolvedVariant,
+                color: resolvedButtonColor,
+                threeDSides: settings.buttonThreeDSides,
+                threeDDepth: settings.buttonThreeDDepth,
+                effect: settings.buttonEffect,
+                borderEnabled: settings.buttonBorderEnabled,
+            });
 
             return (
                 <div className="relative isolate flex w-full items-center justify-center overflow-visible py-12">
                     <LayerComparisonObject layer={buttonLayer} />
                     <Button
                         type="button"
-                        variant={settings.buttonVariant || "auto"}
+                        variant={resolvedVariant === "3d" ? "filled" : resolvedVariant}
+                        threeDSides={normalizeThreeDSides(settings.buttonThreeDSides)}
+                        threeDDepth={settings.buttonThreeDDepth ?? 4}
                         bg={settings.buttonBg || "none"}
                         bgProps={resolveBackgroundProps(settings.buttonBg || "none", settings.buttonBgProps || {})}
                         bgOpacity={settings.buttonBgOpacity ?? 0.8}
@@ -117,7 +164,7 @@ export default function DasarPreview({ name, settings }) {
                         effectBlur={settings.buttonEffectBlur}
                         effectSpread={settings.buttonEffectSpread}
                         color={resolvedButtonColor}
-                        gradient={settings.buttonGradient}
+                        gradient={resolvedVariant === "gradient"}
                         gradientDirection={settings.buttonGradientDirection}
                         size={settings.buttonSize}
                         shape={settings.buttonShape}
@@ -136,6 +183,8 @@ export default function DasarPreview({ name, settings }) {
                         disabled={settings.buttonDisabled}
                         loading={settings.buttonLoading}
                         loadingLabel={settings.buttonLoadingLabel || "Loading"}
+                        className={threeDOverride.className}
+                        style={threeDOverride.style}
                         cornerFrame={settings.buttonCornerFrame ? {
                             enabled: true,
                             style: settings.buttonFrameStyle,
@@ -159,6 +208,15 @@ export default function DasarPreview({ name, settings }) {
         case "CustomCard": {
             const cardLayer = settings.cardLayer || "normal";
             const resolvedCardColor = (settings.cardColor ?? "").trim() || "auto";
+            const resolvedVariant = normalizeVariantName(settings.cardVariant, "auto");
+            const threeDOverride = resolveThreeDPreviewOverride({
+                variant: resolvedVariant,
+                color: resolvedCardColor,
+                threeDSides: settings.cardThreeDSides,
+                threeDDepth: settings.cardThreeDDepth,
+                effect: settings.cardEffect,
+                borderEnabled: settings.cardBorderEnabled,
+            });
             const cardWrapperZIndex = {
                 behind: -1,
                 below: 0,
@@ -172,7 +230,9 @@ export default function DasarPreview({ name, settings }) {
                     <LayerComparisonObject layer={cardLayer} />
                     <div className="relative flex w-full max-w-sm justify-center" style={{ zIndex: cardWrapperZIndex }}>
                         <CustomCard
-                            variant={settings.cardVariant || "auto"}
+                            variant={resolvedVariant === "3d" ? "filled" : resolvedVariant}
+                            threeDSides={normalizeThreeDSides(settings.cardThreeDSides)}
+                            threeDDepth={settings.cardThreeDDepth ?? 4}
                             bg={settings.cardBg || "none"}
                             bgProps={resolveBackgroundProps(settings.cardBg || "none", settings.cardBgProps || {})}
                             bgOpacity={settings.cardBgOpacity ?? 0.8}
@@ -219,6 +279,7 @@ export default function DasarPreview({ name, settings }) {
                             stackOpacity={settings.cardStackOpacity}
                             padding={typeof settings.cardPadding === "number" ? settings.cardPadding : 20}
                             gap={typeof settings.cardGap === "number" ? settings.cardGap : 12}
+                            style={threeDOverride.style}
                             cornerFrame={settings.cardCornerFrame ? {
                                 enabled: true,
                                 style: settings.cardFrameStyle,
@@ -232,7 +293,7 @@ export default function DasarPreview({ name, settings }) {
                                 offset: settings.cardFrameOffset,
                                 lineLength: settings.cardFrameLineLength,
                             } : false}
-                            className="max-w-sm"
+                            className={["max-w-sm", threeDOverride.className].filter(Boolean).join(" ")}
                         >
                             <div className="flex min-w-0 max-w-full items-center justify-between gap-3">
                                 <Typography variant="overline" color="muted" className="min-w-0 break-words">COMPONENT PREVIEW</Typography>
@@ -319,12 +380,12 @@ export default function DasarPreview({ name, settings }) {
 
             const colorCount = iconTheme === "multi-color" ? 4 : iconTheme === "two-tone" ? 2 : 1;
             const iconSubtitle = renderMode === "phosphor"
-                ? `Phosphor · ${settings.iconPhosphorWeight || "regular"}`
+                ? `Phosphor 路 ${settings.iconPhosphorWeight || "regular"}`
                 : renderMode === "iconify-emoji"
-                    ? "Iconify · Fluent Emoji"
+                    ? "Iconify 路 Fluent Emoji"
                     : renderMode === "iconify-mono"
-                        ? "Iconify · alias"
-                        : `IconPark · ${iconTheme} · ${colorCount} color${colorCount > 1 ? "s" : ""}`;
+                        ? "Iconify 路 alias"
+                        : `IconPark 路 ${iconTheme} 路 ${colorCount} color${colorCount > 1 ? "s" : ""}`;
 
             return (
                 <div className="flex flex-col items-center gap-4">
@@ -346,7 +407,7 @@ export default function DasarPreview({ name, settings }) {
                             {settings.iconName || "layers"}
                         </p>
                         <p className={`mt-1 text-xs ${colorClass}`}>
-                            {settings.iconSize}px · {iconSubtitle}
+                            {settings.iconSize}px 路 {iconSubtitle}
                         </p>
                     </div>
                 </div>
@@ -356,6 +417,15 @@ export default function DasarPreview({ name, settings }) {
         case "Badge": {
             const badgeLayer = settings.badgeLayer || "normal";
             const resolvedBadgeColor = (settings.badgeColor ?? "").trim() || "auto";
+            const resolvedVariant = normalizeVariantName(settings.badgeVariant, "auto");
+            const threeDOverride = resolveThreeDPreviewOverride({
+                variant: resolvedVariant,
+                color: resolvedBadgeColor,
+                threeDSides: settings.badgeThreeDSides,
+                threeDDepth: settings.badgeThreeDDepth,
+                effect: settings.badgeEffect,
+                borderEnabled: settings.badgeBorderEnabled,
+            });
             const isCountMode = Boolean(settings.badgeCountMode);
             const rawLabel = (settings.badgeLabel ?? "").trim();
             const resolvedLabel = isCountMode
@@ -393,9 +463,11 @@ export default function DasarPreview({ name, settings }) {
                             removable={Boolean(settings.badgeRemovable)}
                             removeLabel={settings.badgeRemoveLabel || "Hapus"}
                             onRemove={() => setBadgeDismissed(true)}
-                            variant={settings.badgeVariant || "auto"}
+                            variant={resolvedVariant === "3d" ? "filled" : resolvedVariant}
+                            threeDSides={normalizeThreeDSides(settings.badgeThreeDSides)}
+                            threeDDepth={settings.badgeThreeDDepth ?? 4}
                             color={resolvedBadgeColor}
-                            gradient={Boolean(settings.badgeGradient)}
+                            gradient={resolvedVariant === "gradient"}
                             gradientDirection={settings.badgeGradientDirection || "br"}
                             size={settings.badgeSize ?? 26}
                             shape={settings.badgeShape || "pill"}
@@ -418,6 +490,8 @@ export default function DasarPreview({ name, settings }) {
                             flipVertical={Boolean(settings.badgeFlipVertical)}
                             layer={badgeLayer}
                             disabled={Boolean(settings.badgeDisabled)}
+                            className={threeDOverride.className}
+                            style={threeDOverride.style}
                         />
                     )}
                 </div>
@@ -425,12 +499,17 @@ export default function DasarPreview({ name, settings }) {
         }
 
         case "Tooltip": {
+            const resolvedTooltipVariant = normalizeVariantName(settings.tooltipVariant || "auto", "auto");
             const resolvedTooltipColor = (settings.tooltipColor ?? "").trim() || "auto";
             const isOpenLocked = Boolean(settings.tooltipAlwaysOpen);
             const showGroupDemo = Boolean(settings.tooltipGroupDemo);
             const sharedTooltipProps = {
                 side: settings.tooltipSide || "top",
-                variant: settings.tooltipVariant || "auto",
+                variant: resolvedTooltipVariant,
+                gradient: resolvedTooltipVariant === "gradient",
+                gradientDirection: settings.tooltipGradientDirection || "br",
+                threeDSides: normalizeThreeDSides(settings.tooltipThreeDSides),
+                threeDDepth: settings.tooltipThreeDDepth ?? 4,
                 color: resolvedTooltipColor,
                 size: settings.tooltipSize ?? 13,
                 radius: settings.tooltipRadius ?? 8,
@@ -499,7 +578,7 @@ export default function DasarPreview({ name, settings }) {
                     </TooltipGroup>
                     <p className={`text-center text-xs ${colorClass}`}>
                         {isOpenLocked
-                            ? "Mode preview terkunci terbuka · Matikan 'Keep tooltip open' untuk uji hover, focus, atau long-press."
+                            ? "Mode preview terkunci terbuka 路 Matikan 'Keep tooltip open' untuk uji hover, focus, atau long-press."
                             : showGroupDemo
                                 ? "Arahkan kursor antar tombol untuk melihat transisi slide & lean TooltipGroup."
                                 : "Hover, tekan Tab untuk fokus keyboard, atau tahan sentuhan (long-press) pada tombol."}
@@ -545,8 +624,16 @@ export default function DasarPreview({ name, settings }) {
             const effectiveSurfaceColor = mode === "confirm" && resolvedModalColor === "auto"
                 ? activeConfirmPreset.color
                 : resolvedModalColor;
-            const effectiveVariant = settings.modalVariant || "auto";
-            const isSolidSurface = ["filled", "3d", "duotone", "gradient", "inset", "holographic"].includes(effectiveVariant);
+            const effectiveVariant = normalizeVariantName(settings.modalVariant, "auto");
+            const isSolidSurface = ["filled", "3d", "duotone", "gradient", "holographic"].includes(effectiveVariant);
+            const threeDOverride = resolveThreeDPreviewOverride({
+                variant: effectiveVariant,
+                color: effectiveSurfaceColor,
+                threeDSides: settings.modalThreeDSides,
+                threeDDepth: settings.modalThreeDDepth,
+                effect: settings.modalEffect,
+                borderEnabled: settings.modalBorderEnabled,
+            });
 
             const formCancelBtn = getModalFooterButtonProps({
                 variant: effectiveVariant,
@@ -591,7 +678,9 @@ export default function DasarPreview({ name, settings }) {
                 : false;
 
             const surfaceVisualProps = {
-                variant: effectiveVariant,
+                variant: effectiveVariant === "3d" ? "filled" : effectiveVariant,
+                threeDSides: normalizeThreeDSides(settings.modalThreeDSides),
+                threeDDepth: settings.modalThreeDDepth ?? 4,
                 color: effectiveSurfaceColor,
                 gradientDirection: settings.modalGradientDirection || "br",
                 shape: settings.modalShape || "default",
@@ -767,8 +856,8 @@ export default function DasarPreview({ name, settings }) {
                                     width="full"
                                     padding={0}
                                     gap={0}
-                                    className="!max-w-none w-full text-left shadow-xl"
-                                    style={{ width: "100%", maxWidth: `${effectiveSize}px` }}
+                                    className={["!max-w-none w-full text-left", effectiveVariant === "3d" ? "" : "shadow-xl", threeDOverride.className].filter(Boolean).join(" ")}
+                                    style={{ width: "100%", maxWidth: `${effectiveSize}px`, ...threeDOverride.style }}
                                 >
                                     {mode === "standard" && renderStandardInterior(() => setModalOpen(true))}
 
@@ -856,7 +945,7 @@ export default function DasarPreview({ name, settings }) {
                     {/* Portal Modal Asli saat tombol "Buka Modal" diklik */}
                     {mode === "standard" && (
                         <Modal open={modalOpen} onOpenChange={setModalOpen}>
-                            <ModalContent {...sharedModalProps}>
+                            <ModalContent {...sharedModalProps} className={threeDOverride.className} style={threeDOverride.style}>
                                 {renderStandardInterior(() => setModalOpen(false))}
                             </ModalContent>
                         </Modal>
@@ -874,6 +963,8 @@ export default function DasarPreview({ name, settings }) {
                             showFooter={settings.modalShowFooter ?? true}
                             submitColor={resolvedModalColor}
                             {...sharedModalProps}
+                            className={threeDOverride.className}
+                            style={threeDOverride.style}
                         >
                             {renderFormFields()}
                         </FormModal>
@@ -891,6 +982,8 @@ export default function DasarPreview({ name, settings }) {
                             showCloseButton={settings.modalShowCloseButton ?? true}
                             {...sharedModalProps}
                             color={resolvedModalColor === "auto" ? undefined : resolvedModalColor}
+                            className={threeDOverride.className}
+                            style={threeDOverride.style}
                         />
                     )}
                 </div>

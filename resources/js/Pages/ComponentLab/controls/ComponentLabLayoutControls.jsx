@@ -5,6 +5,7 @@ import Input from '@/components/gabungan/inputs/Input';
 import Checkbox from '@/components/gabungan/inputs/Checkbox';
 import Slider from '@/components/gabungan/inputs/Slider';
 import { ColorPickerControl as UniversalColorPickerControl } from '@/components/gabungan/theme/ColorPicker';
+import { VARIANT_OPTIONS } from '@/components/gabungan/theme/Style';
 
 const autoOrHexColorModeOptions = [
     { value: 'auto', label: 'Auto · Light / Dark' },
@@ -60,19 +61,24 @@ const menuAnimationOptions = [
     { value: 'minimal', label: 'Minimal Tabs' },
 ];
 
-const menuSurfaceVariantOptions = [
-    { value: 'glass', label: 'Glass' },
-    { value: 'default', label: 'Default' },
-    { value: 'filled', label: 'Filled' },
-    { value: 'soft', label: 'Soft' },
-    { value: 'outlined', label: 'Outlined' },
-    { value: 'flat', label: 'Flat' },
-    { value: '3d', label: '3D' },
-    { value: 'duotone', label: 'Duotone' },
-    { value: 'gradient', label: 'Gradient' },
-    { value: 'inset', label: 'Inset' },
-    { value: 'holographic', label: 'Holographic' },
-    { value: 'unstyled', label: 'Unstyled (Tanpa frame)' },
+const menuSurfaceVariantOptions = VARIANT_OPTIONS;
+
+const gradientDirectionOptions = [
+    { value: 'r', label: 'Left → Right' },
+    { value: 'l', label: 'Right → Left' },
+    { value: 't', label: 'Bottom → Top' },
+    { value: 'b', label: 'Top → Bottom' },
+    { value: 'tr', label: 'Bottom-Left → Top-Right' },
+    { value: 'tl', label: 'Bottom-Right → Top-Left' },
+    { value: 'br', label: 'Top-Left → Bottom-Right' },
+    { value: 'bl', label: 'Top-Right → Bottom-Left' },
+];
+
+const threeDSideOptions = [
+    { value: 'bottom', label: 'Bottom' },
+    { value: 'top', label: 'Top' },
+    { value: 'left', label: 'Left' },
+    { value: 'right', label: 'Right' },
 ];
 
 const menuEffectOptions = [
@@ -339,6 +345,107 @@ export function AutoOrHexColorControl({
 /* -------------------------------------------------------------------------- */
 
 export function ComponentLabNavigationBasicControls({ selectedComponent, settings, updateSetting }) {
+    if (selectedComponent === 'ScrollDown') {
+        const variant = settings.scrollDownVariant || 'default';
+        const isGradient = variant === 'gradient';
+        const is3D = variant === '3d';
+
+        return (
+            <div className="col-span-full space-y-4">
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <SelectControl
+                        label="Variant"
+                        value={variant}
+                        onChange={(value) => updateSetting('scrollDownVariant', value)}
+                        options={VARIANT_OPTIONS}
+                    />
+                    <AutoOrHexColorControl
+                        label="Color"
+                        pickerLabel="Custom HEX color"
+                        value={settings.scrollDownColor || 'auto'}
+                        onChange={(value) => updateSetting('scrollDownColor', value)}
+                        fallback="#3B82F6"
+                    />
+                    <RangeControl
+                        label="Scroll threshold"
+                        value={Number(settings.scrollDownThreshold ?? 24)}
+                        onChange={(value) => updateSetting('scrollDownThreshold', value)}
+                        min={0}
+                        max={160}
+                        step={4}
+                        suffix="px"
+                    />
+                    <RangeControl
+                        label="Viewport height"
+                        value={Number(settings.scrollDownHeight ?? 360)}
+                        onChange={(value) => updateSetting('scrollDownHeight', value)}
+                        min={240}
+                        max={560}
+                        step={20}
+                        suffix="px"
+                    />
+                </div>
+
+                {(isGradient || is3D) && (
+                    <div className="grid min-w-0 grid-cols-1 gap-4 border-t border-neutral-200/70 pt-3.5 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10">
+                        {isGradient && (
+                            <SelectControl
+                                label="Gradient direction"
+                                value={settings.scrollDownGradientDirection || 'br'}
+                                onChange={(value) => updateSetting('scrollDownGradientDirection', value)}
+                                options={gradientDirectionOptions}
+                            />
+                        )}
+                        {is3D && (
+                            <>
+                                <SelectControl
+                                    label="3D extrusion side"
+                                    value={Array.isArray(settings.scrollDownThreeDSides) ? (settings.scrollDownThreeDSides[0] || 'bottom') : 'bottom'}
+                                    onChange={(value) => updateSetting('scrollDownThreeDSides', [value])}
+                                    options={threeDSideOptions}
+                                />
+                                <RangeControl
+                                    label="3D depth"
+                                    value={Number(settings.scrollDownThreeDDepth ?? 4)}
+                                    onChange={(value) => updateSetting('scrollDownThreeDDepth', value)}
+                                    min={1}
+                                    max={12}
+                                    step={1}
+                                    suffix="px"
+                                />
+                                <div className="flex items-center pt-4">
+                                    <ToggleControl
+                                        label="3D top bevel"
+                                        checked={Boolean(settings.scrollDownThreeDBevel)}
+                                        onChange={(value) => updateSetting('scrollDownThreeDBevel', value)}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-200/70 pt-3.5 dark:border-white/10">
+                    <ToggleControl
+                        label="Show navbar"
+                        checked={settings.scrollDownShowNavbar !== false}
+                        onChange={(value) => updateSetting('scrollDownShowNavbar', value)}
+                    />
+                    <ToggleControl
+                        label="Show floatingNavbar"
+                        checked={settings.scrollDownShowFloatingNavbar !== false}
+                        onChange={(value) => updateSetting('scrollDownShowFloatingNavbar', value)}
+                    />
+                    <ToggleControl
+                        label="Show footer"
+                        checked={settings.scrollDownShowFooter !== false}
+                        onChange={(value) => updateSetting('scrollDownShowFooter', value)}
+                    />
+                </div>
+            </div>
+        );
+    }
+
     if (selectedComponent === 'Sidebar') {
         const mode = settings.sidebarMode || 'dual';
         const isDual = mode === 'dual';
@@ -493,6 +600,9 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
         const animation = settings.menuAnimation || 'gooey';
         const isUnderline = animation === 'underline';
         const isCard = animation === 'card';
+        const variant = settings.menuVariant || 'glass';
+        const isGradient = variant === 'gradient';
+        const is3D = variant === '3d';
 
         return (
             <div className="col-span-full space-y-4">
@@ -505,7 +615,7 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
                     />
                     <SelectControl
                         label="Frame variant"
-                        value={settings.menuVariant || 'glass'}
+                        value={variant}
                         onChange={(value) => updateSetting('menuVariant', value)}
                         options={menuSurfaceVariantOptions}
                         disabled={isUnderline}
@@ -520,20 +630,59 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
                         suffix="px"
                     />
                     <AutoOrHexColorControl
-                        label={isCard ? 'Card accent color' : 'Active indicator color'}
+                        label="Surface color"
                         pickerLabel="Custom HEX color"
-                        value={settings.menuColor || 'auto'}
-                        onChange={(value) => updateSetting('menuColor', value)}
-                        fallback="#3B82F6"
+                        value={settings.menuSurfaceColor || 'auto'}
+                        onChange={(value) => updateSetting('menuSurfaceColor', value)}
+                        fallback="#18181B"
                     />
                 </div>
+
+                {(isGradient || is3D) && (
+                    <div className="grid min-w-0 grid-cols-1 gap-4 border-t border-neutral-200/70 pt-3.5 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10">
+                        {isGradient && (
+                            <SelectControl
+                                label="Gradient direction"
+                                value={settings.menuGradientDirection || 'br'}
+                                onChange={(value) => updateSetting('menuGradientDirection', value)}
+                                options={gradientDirectionOptions}
+                            />
+                        )}
+                        {is3D && (
+                            <>
+                                <SelectControl
+                                    label="3D extrusion side"
+                                    value={Array.isArray(settings.menuThreeDSides) ? (settings.menuThreeDSides[0] || 'bottom') : 'bottom'}
+                                    onChange={(value) => updateSetting('menuThreeDSides', [value])}
+                                    options={threeDSideOptions}
+                                />
+                                <RangeControl
+                                    label="3D depth"
+                                    value={Number(settings.menuThreeDDepth ?? 4)}
+                                    onChange={(value) => updateSetting('menuThreeDDepth', value)}
+                                    min={1}
+                                    max={12}
+                                    step={1}
+                                    suffix="px"
+                                />
+                                <div className="flex items-center pt-4">
+                                    <ToggleControl
+                                        label="3D top bevel"
+                                        checked={Boolean(settings.menuThreeDBevel)}
+                                        onChange={(value) => updateSetting('menuThreeDBevel', value)}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-200/70 pt-3.5 dark:border-white/10">
                     <ToggleControl
                         label="Frame border"
                         checked={Boolean(settings.menuBorderEnabled)}
                         onChange={(value) => updateSetting('menuBorderEnabled', value)}
-                        disabled={isUnderline || (settings.menuVariant || 'glass') === 'unstyled'}
+                        disabled={isUnderline || variant === 'unstyled'}
                     />
                     {!isCard && (
                         <>
@@ -651,6 +800,72 @@ export function ComponentLabNavigationBasicControls({ selectedComponent, setting
 }
 
 export function ComponentLabNavigationAdvancedControls({ selectedComponent, settings, updateSetting }) {
+    if (selectedComponent === 'ScrollDown') {
+        const variant = settings.scrollDownVariant || 'default';
+        const isGradient = variant === 'gradient';
+        const is3D = variant === '3d';
+
+        return (
+            <>
+                {(isGradient || is3D) && (
+                    <AccordionGroup title="Variant Appearance" defaultOpen>
+                        {isGradient && (
+                            <SelectControl
+                                label="Gradient direction"
+                                value={settings.scrollDownGradientDirection || 'br'}
+                                onChange={(value) => updateSetting('scrollDownGradientDirection', value)}
+                                options={gradientDirectionOptions}
+                            />
+                        )}
+                        {is3D && (
+                            <>
+                                <SelectControl
+                                    label="3D extrusion side"
+                                    value={Array.isArray(settings.scrollDownThreeDSides) ? (settings.scrollDownThreeDSides[0] || 'bottom') : 'bottom'}
+                                    onChange={(value) => updateSetting('scrollDownThreeDSides', [value])}
+                                    options={threeDSideOptions}
+                                />
+                                <RangeControl
+                                    label="3D depth"
+                                    value={Number(settings.scrollDownThreeDDepth ?? 4)}
+                                    onChange={(value) => updateSetting('scrollDownThreeDDepth', value)}
+                                    min={1}
+                                    max={12}
+                                    step={1}
+                                    suffix="px"
+                                />
+                                <div className="flex items-center pt-1">
+                                    <ToggleControl
+                                        label="3D top bevel"
+                                        checked={Boolean(settings.scrollDownThreeDBevel)}
+                                        onChange={(value) => updateSetting('scrollDownThreeDBevel', value)}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </AccordionGroup>
+                )}
+
+                <AccordionGroup title="Navbar & Floating Labels" defaultOpen>
+                    <TextControl
+                        label="Top navbar title"
+                        value={settings.scrollDownNavbarTitle ?? 'Header Slot (Fixed Top)'}
+                        onChange={(value) => updateSetting('scrollDownNavbarTitle', value)}
+                        placeholder="Header Slot (Fixed Top)"
+                        disabled={settings.scrollDownShowNavbar === false}
+                    />
+                    <TextControl
+                        label="Floating navbar text"
+                        value={settings.scrollDownFloatingLabel ?? 'Floating Navbar Active'}
+                        onChange={(value) => updateSetting('scrollDownFloatingLabel', value)}
+                        placeholder="Floating Navbar Active"
+                        disabled={settings.scrollDownShowFloatingNavbar === false}
+                    />
+                </AccordionGroup>
+            </>
+        );
+    }
+
     if (selectedComponent === 'Sidebar') {
         return (
             <AccordionGroup title="Rail & Accent Style" defaultOpen>
@@ -817,6 +1032,48 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
 
         return (
             <>
+                <AccordionGroup title="Active Indicator & Style" defaultOpen>
+                    <AutoOrHexColorControl
+                        label={isCard ? 'Card accent color' : 'Active indicator color'}
+                        pickerLabel="Custom HEX color"
+                        value={settings.menuColor || 'auto'}
+                        onChange={(value) => updateSetting('menuColor', value)}
+                        fallback="#3B82F6"
+                    />
+                    {showIndicatorRadius && (
+                        <RangeControl
+                            label="Indicator radius"
+                            value={Math.min(48, Number(settings.menuIndicatorRadius ?? 48))}
+                            onChange={(value) => updateSetting('menuIndicatorRadius', value)}
+                            min={0}
+                            max={48}
+                            step={2}
+                            suffix="px"
+                        />
+                    )}
+                    <SelectControl
+                        label="Effect"
+                        value={settings.menuEffect || 'none'}
+                        onChange={(value) => updateSetting('menuEffect', value)}
+                        options={menuEffectOptions}
+                    />
+                    <SelectControl
+                        label="Layer"
+                        value={settings.menuLayer || 'normal'}
+                        onChange={(value) => updateSetting('menuLayer', value)}
+                        options={menuLayerOptions}
+                    />
+                    <RangeControl
+                        label="Frame radius"
+                        value={Math.min(48, Number(settings.menuRadius ?? 48))}
+                        onChange={(value) => updateSetting('menuRadius', value)}
+                        min={0}
+                        max={48}
+                        step={2}
+                        suffix="px"
+                    />
+                </AccordionGroup>
+
                 {isGooey && (
                     <AccordionGroup title="Gooey Liquid Physics" defaultOpen>
                         <RangeControl
@@ -979,48 +1236,6 @@ export function ComponentLabNavigationAdvancedControls({ selectedComponent, sett
                         />
                     </AccordionGroup>
                 )}
-
-                <AccordionGroup title="Menu Surface & Layer" defaultOpen>
-                    <AutoOrHexColorControl
-                        label="Color"
-                        pickerLabel="Custom HEX color"
-                        value={settings.menuSurfaceColor || 'auto'}
-                        onChange={(value) => updateSetting('menuSurfaceColor', value)}
-                        fallback="#18181B"
-                    />
-                    <SelectControl
-                        label="Effect"
-                        value={settings.menuEffect || 'none'}
-                        onChange={(value) => updateSetting('menuEffect', value)}
-                        options={menuEffectOptions}
-                    />
-                    <SelectControl
-                        label="Layer"
-                        value={settings.menuLayer || 'normal'}
-                        onChange={(value) => updateSetting('menuLayer', value)}
-                        options={menuLayerOptions}
-                    />
-                    <RangeControl
-                        label="Frame radius"
-                        value={Math.min(48, Number(settings.menuRadius ?? 48))}
-                        onChange={(value) => updateSetting('menuRadius', value)}
-                        min={0}
-                        max={48}
-                        step={2}
-                        suffix="px"
-                    />
-                    {showIndicatorRadius && (
-                        <RangeControl
-                            label="Indicator radius"
-                            value={Math.min(48, Number(settings.menuIndicatorRadius ?? 48))}
-                            onChange={(value) => updateSetting('menuIndicatorRadius', value)}
-                            min={0}
-                            max={48}
-                            step={2}
-                            suffix="px"
-                        />
-                    )}
-                </AccordionGroup>
             </>
         );
     }

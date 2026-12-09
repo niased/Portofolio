@@ -76,8 +76,13 @@
 
 .warm-tooltip {
   --wt-surface: var(--popover, var(--card, #18181b));
+  --wt-bg: var(--wt-surface);
+  --wt-arrow-surface: var(--wt-surface);
   --wt-ink: var(--popover-foreground, var(--card-foreground, #fafafa));
   --wt-border: var(--border, transparent);
+  --wt-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 8px 24px -8px rgba(0, 0, 0, 0.35);
   --wt-backdrop: none;
   --wt-radius: 8px;
   --wt-font: 13px;
@@ -96,14 +101,12 @@
   position: absolute;
   inset: 0;
   border-radius: var(--wt-radius);
-  background: var(--wt-surface);
+  background: var(--wt-bg);
   color: var(--wt-ink);
   border: 1px solid var(--wt-border);
   backdrop-filter: var(--wt-backdrop);
   -webkit-backdrop-filter: var(--wt-backdrop);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.1),
-    0 8px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--wt-shadow);
   transform-origin: var(--wt-origin);
 }
 
@@ -131,7 +134,7 @@
   height: 8px;
   margin: -4px;
   border-radius: 2px;
-  background: var(--wt-surface);
+  background: var(--wt-arrow-surface);
   transform: rotate(45deg);
 }
 

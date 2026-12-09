@@ -1,7 +1,7 @@
 // StyleEffect.jsx
 // Shared visual effects, dimensions, shapes, layers, shadows, and corner frames.
 
-import { getStyleColorValue, getColorHex, hexToRgba } from "./StyleColor";
+import { getStyleColorValue, getColorHex, hexToRgba, normalizeThreeDSides } from "./StyleColor";
 
 export const GRADIENTS = {
     default: 'from-slate-500 to-slate-800',
@@ -20,22 +20,86 @@ export const GRADIENTS = {
     black: 'from-slate-700 to-black',
 };
 
+// Tactile 3D surface classes: solid base + crisp directional extrusion lip without border or blur shadow.
 export const THREE_D = {
-    default: 'from-slate-700 via-slate-800 to-slate-950 border-slate-500/80',
-    blue: 'from-blue-500 via-blue-600 to-blue-800 border-blue-300/60',
-    red: 'from-red-500 via-red-600 to-red-800 border-red-300/60',
-    green: 'from-emerald-500 via-emerald-600 to-emerald-800 border-emerald-300/60',
-    amber: 'from-amber-500 via-amber-600 to-amber-800 border-amber-300/60',
-    purple: 'from-purple-500 via-purple-600 to-purple-800 border-purple-300/60',
-    orange: 'from-orange-500 via-orange-600 to-orange-800 border-orange-300/60',
-    cyan: 'from-cyan-500 via-cyan-600 to-cyan-800 border-cyan-300/60',
-    pink: 'from-pink-500 via-pink-600 to-pink-800 border-pink-300/60',
-    indigo: 'from-indigo-500 via-indigo-600 to-indigo-800 border-indigo-300/60',
-    slate: 'from-slate-600 via-slate-700 to-slate-900 border-slate-400/70',
-    gray: 'from-gray-500 via-gray-600 to-gray-800 border-gray-300/60',
-    white: 'from-white via-slate-100 to-slate-300 border-slate-300 text-slate-700',
-    black: 'from-slate-700 via-slate-800 to-black border-slate-600',
+    default: 'bg-slate-800 border-transparent text-white shadow-[0_4px_0_0_#0f172a]',
+    blue: 'bg-blue-600 border-transparent text-white shadow-[0_4px_0_0_#1e3a8a]',
+    red: 'bg-red-600 border-transparent text-white shadow-[0_4px_0_0_#7f1d1d]',
+    green: 'bg-emerald-600 border-transparent text-white shadow-[0_4px_0_0_#064e3b]',
+    amber: 'bg-amber-500 border-transparent text-white shadow-[0_4px_0_0_#78350f]',
+    purple: 'bg-purple-600 border-transparent text-white shadow-[0_4px_0_0_#4c1d95]',
+    orange: 'bg-orange-600 border-transparent text-white shadow-[0_4px_0_0_#7c2d12]',
+    cyan: 'bg-cyan-600 border-transparent text-white shadow-[0_4px_0_0_#164e63]',
+    pink: 'bg-pink-600 border-transparent text-white shadow-[0_4px_0_0_#831843]',
+    indigo: 'bg-indigo-600 border-transparent text-white shadow-[0_4px_0_0_#312e81]',
+    slate: 'bg-slate-700 border-transparent text-white shadow-[0_4px_0_0_#0f172a]',
+    gray: 'bg-gray-600 border-transparent text-white shadow-[0_4px_0_0_#1f2937]',
+    white: 'bg-white border-transparent text-slate-800 shadow-[0_4px_0_0_#cbd5e1]',
+    black: 'bg-neutral-900 border-transparent text-white shadow-[0_4px_0_0_#000000]',
 };
+
+export function getThreeDClasses(color = 'default', sides = ['bottom'], depth = 4, bevel = false) {
+    const baseMap = {
+        auto: 'bg-primary border-transparent text-primary-foreground',
+        default: 'bg-slate-800 border-transparent text-white',
+        blue: 'bg-blue-600 border-transparent text-white',
+        red: 'bg-red-600 border-transparent text-white',
+        green: 'bg-emerald-600 border-transparent text-white',
+        amber: 'bg-amber-500 border-transparent text-white',
+        purple: 'bg-purple-600 border-transparent text-white',
+        orange: 'bg-orange-600 border-transparent text-white',
+        cyan: 'bg-cyan-600 border-transparent text-white',
+        pink: 'bg-pink-600 border-transparent text-white',
+        indigo: 'bg-indigo-600 border-transparent text-white',
+        slate: 'bg-slate-700 border-transparent text-white',
+        gray: 'bg-gray-600 border-transparent text-white',
+        white: 'bg-white border-transparent text-slate-900',
+        black: 'bg-neutral-900 border-transparent text-white',
+    };
+
+    const raw = String(color || 'default').trim();
+    const lower = raw.toLowerCase();
+    const isAuto = lower === 'auto' || lower === 'theme';
+    const surfaceColor = isAuto ? 'var(--primary)' : (lower === 'default' ? '#1e293b' : getStyleColorValue(raw, 'default'));
+    const sideSet = new Set(normalizeThreeDSides(sides));
+    const safeDepth = Math.max(1, Math.min(16, Number(depth) || 4));
+    const lip = `color-mix(in srgb, ${surfaceColor} 72%, black)`;
+    const highlight = `color-mix(in srgb, ${surfaceColor} 30%, white)`;
+    const x = (sideSet.has('right') ? safeDepth : 0) - (sideSet.has('left') ? safeDepth : 0);
+    const y = (sideSet.has('bottom') ? safeDepth : 0) - (sideSet.has('top') ? safeDepth : 0);
+
+    const shadows = [];
+    if (x !== 0 || y !== 0) {
+        shadows.push(`${x}px ${y}px 0px 0px ${lip}`);
+    }
+    if (bevel) {
+        shadows.push(`inset 0 1px 0 0 ${hexToRgba(highlight, 0.55)}`);
+    }
+
+    const hex = getColorHex(raw);
+    const cleanHex = hex.replace('#', '');
+    let textColor = '#FFFFFF';
+    if (isAuto) {
+        textColor = 'var(--primary-foreground, #FFFFFF)';
+    } else if (lower === 'white') {
+        textColor = '#0F172A';
+    } else if (/^[0-9a-fA-F]{6}$/.test(cleanHex)) {
+        const num = parseInt(cleanHex, 16);
+        const lum = (0.299 * ((num >> 16) & 255) + 0.587 * ((num >> 8) & 255) + 0.114 * (num & 255)) / 255;
+        if (lum > 0.65) textColor = '#0F172A';
+    }
+
+    return {
+        className: baseMap[lower] || baseMap.default,
+        style: {
+            backgroundColor: surfaceColor,
+            backgroundImage: 'none',
+            borderColor: 'transparent',
+            boxShadow: shadows.length > 0 ? shadows.join(', ') : 'none',
+            color: textColor,
+        },
+    };
+}
 
 export const GLASS = {
     default: 'bg-white/70 dark:bg-slate-900/70 border-white/30 dark:border-white/10 text-slate-700 dark:text-slate-100',
@@ -82,13 +146,9 @@ export const HOLOGRAPHIC = {
     slate: 'from-slate-300 via-blue-300 to-purple-300',
 };
 
-
-// PADDINGS describes spacing utility classes. SIZES is retained as a legacy alias
-// so existing components do not break while they are migrated incrementally.
 export const PADDINGS = { none: 'p-0', xs: 'p-2', sm: 'p-3', md: 'p-4', lg: 'p-5', xl: 'p-6' };
 export const SIZES = PADDINGS;
 
-// Component dimensions are separate from padding/spacing.
 export const COMPONENT_SIZES = {
     xs: { height: '1.75rem', fontSize: '0.75rem', iconSize: '0.875rem' },
     sm: { height: '2rem', fontSize: '0.875rem', iconSize: '1rem' },
@@ -118,7 +178,6 @@ export const LAYER_STYLES = {
     front: 'z-50',
 };
 
-// Shared shadow effect presets for Button, Card, and Modal.
 export const SHADOW_EFFECTS = {
     shadow: {
         offsetX: 0,
@@ -128,14 +187,9 @@ export const SHADOW_EFFECTS = {
         opacity: 0.24,
     },
 };
-// Shared shape tokens for Button, Card, and Modal.
-
 
 export const SHAPES = {
-    // Default shape: radius is configurable through the `radius` prop.
     default: { borderRadius: '1rem' },
-
-    // Keep only shapes with a visibly distinct silhouette.
     'bawah-membulat': { borderRadius: '0 0 56px 56px' },
     'kiri-bawah-kanan-kapsul': { borderRadius: '0 56px 56px 56px' },
     'kiri-atas-kanan-bawah': { borderRadius: '56px 0 56px 0' },
@@ -144,8 +198,6 @@ export const SHAPES = {
     },
     'kiri-siku-kanan-kapsul': { borderRadius: '0 56px 56px 0' },
 };
-
-
 
 function flipBorderRadius(value, flipHorizontal, flipVertical) {
     const corners = value.split(/\s+/);
@@ -191,8 +243,6 @@ function flipClipPath(value, flipHorizontal, flipVertical) {
 export function getShapeStyle(shape, flipHorizontal = false, flipVertical = false, radius) {
     const style = { ...(SHAPES[shape] || SHAPES.default) };
 
-    // A custom radius can be a number (pixels) or any valid CSS radius value.
-    // Apply it to every shape that uses border-radius; clip-path silhouettes remain intact.
     if (radius !== undefined && radius !== null && radius !== '') {
         const normalizedRadius = typeof radius === 'number'
             ? `${Math.max(0, radius)}px`
@@ -211,7 +261,6 @@ export function getShapeStyle(shape, flipHorizontal = false, flipVertical = fals
     return style;
 }
 
-// Returns a reusable box-shadow style for supported shadow effects.
 export function getShadowEffectStyle({
     effect = 'none',
     effectColor = '#000000',
@@ -241,15 +290,6 @@ export function getShadowEffectStyle({
     };
 }
 
-
-
-// =====================================================
-// CORNER FRAME
-// Shared configuration helpers for Button and CustomCard.
-// Rendering the optional icon remains the responsibility of each component,
-// so this file does not introduce an Icon.jsx dependency.
-// =====================================================
-
 export const CORNER_FRAME_POSITIONS = [
     'top-left',
     'top-center',
@@ -275,10 +315,6 @@ export const CORNER_FRAME_POSITION_STYLES = {
     'left-center': { top: '50%', left: 0, transform: 'translate(-50%, -50%)' },
 };
 
-/**
- * Normalizes cornerFrame props without changing the existing component APIs.
- * Defaults are intentionally disabled so existing Button/Card appearance stays the same.
- */
 export function normalizeCornerFrame(cornerFrame = {}) {
     if (cornerFrame === false || cornerFrame == null) {
         return { enabled: false, line: true, positions: [], marker: 'none' };
@@ -345,7 +381,6 @@ export function normalizeCornerFrame(cornerFrame = {}) {
     };
 }
 
-/** Returns the anchor position for one supported corner-frame marker. */
 export function getCornerFramePositionStyle(position, offset = 0, positionOptions = {}) {
     const baseStyle = CORNER_FRAME_POSITION_STYLES[position];
     if (!baseStyle) return {};
@@ -361,7 +396,6 @@ export function getCornerFramePositionStyle(position, offset = 0, positionOption
     const custom = positionOptions?.[position];
     if (!custom) return result;
 
-    // x/y are pixel adjustments relative to the configured global transform.
     if (custom.offset !== undefined) {
         const customGap = Number(custom.offset);
         if (Number.isFinite(customGap)) {
@@ -387,7 +421,6 @@ export function getCornerFramePositionStyle(position, offset = 0, positionOption
     return result;
 }
 
-/** Returns inline styles for the line segment(s) at a selected edge position. */
 export function getCornerFrameLineStyle(position, {
     style = 'bracket',
     color = '#06B6D4',

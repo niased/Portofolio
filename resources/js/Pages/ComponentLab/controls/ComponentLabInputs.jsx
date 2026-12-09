@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Textarea } from "@/components/gabungan/inputs/Input";
 import { ColorPickerControl } from "@/components/gabungan/theme/ColorPicker";
+import { VARIANT_OPTIONS, STANDARD_VARIANTS, normalizeVariantName } from "@/components/gabungan/theme/Style";
 import {
     LabTextInput, LabDropdown, AccordionGroup, InlineToggle, SliderControl,
+    GradientSettingsControls, ThreeDSettingsControls,
     CheckboxBasicControls, CheckboxAdvancedControls, SliderBasicControls, SliderAdvancedControls,
 } from "./ComponentLabInputsControls";
 
@@ -16,19 +18,7 @@ const inputTypeOptions = [
     { value: "sms-code", label: "SMS code (OTP)" },
 ];
 
-const inputVariantOptions = [
-    { value: "default", label: "Default" },
-    { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" },
-    { value: "soft", label: "Soft" },
-    { value: "outlined", label: "Outlined" },
-    { value: "gradient", label: "Gradient" },
-    { value: "3d", label: "3D" },
-    { value: "duotone", label: "Duotone" },
-    { value: "holographic", label: "Holographic" },
-    { value: "glass", label: "Glass" },
-    { value: "unstyled", label: "Unstyled" },
-];
+const inputVariantOptions = VARIANT_OPTIONS.filter((item) => item.value !== "auto");
 
 const inputColorOptions = [
     { value: "auto", label: "Auto · Light / Dark" },
@@ -78,9 +68,8 @@ function InputBasicControls({ settings, updateSetting }) {
     const customColorValue = isStoredHex
         ? storedColor
         : (settings.inputCustomColor || "#D0021B");
-    const inputVariant = settings.inputVariant === "auto"
-        ? "default"
-        : (settings.inputVariant || "default");
+    const normalizedInputVariant = normalizeVariantName(settings.inputVariant || "default", "default");
+    const inputVariant = normalizedInputVariant === "auto" ? "default" : normalizedInputVariant;
 
     const changeType = (nextType) => {
         updateSetting("inputType", nextType);
@@ -116,6 +105,8 @@ function InputBasicControls({ settings, updateSetting }) {
                 onChange={(value) => updateSetting("inputVariant", value)}
                 options={inputVariantOptions}
             />
+            {inputVariant === "3d" && <ThreeDSettingsControls prefix="input" settings={settings} updateSetting={updateSetting} />}
+            {inputVariant === "gradient" && <GradientSettingsControls prefix="input" settings={settings} updateSetting={updateSetting} />}
             <LabDropdown
                 label="Color"
                 value={inputColor}
@@ -246,20 +237,7 @@ const searchTypeOptions = [
     { value: "minimal", label: "Minimal" },
 ];
 
-const searchVariantOptions = [
-    { value: "auto", label: "Auto · Theme" },
-    { value: "default", label: "Default" },
-    { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" },
-    { value: "soft", label: "Soft" },
-    { value: "outlined", label: "Outlined" },
-    { value: "gradient", label: "Gradient" },
-    { value: "3d", label: "3D" },
-    { value: "duotone", label: "Duotone" },
-    { value: "holographic", label: "Holographic" },
-    { value: "glass", label: "Glass" },
-    { value: "unstyled", label: "Unstyled" },
-];
+const searchVariantOptions = VARIANT_OPTIONS;
 
 const searchColorOptions = [
     { value: "auto", label: "Auto · Light / Dark" },
@@ -289,14 +267,16 @@ const SEARCH_LEGACY_TYPE_MAP = {
     "capsule-float": "pill",
 };
 
-const SEARCH_VARIANT_VALUES = searchVariantOptions.map((option) => option.value);
+const SEARCH_VARIANT_VALUES = [...STANDARD_VARIANTS, "flat", "ghost", "theme"];
 
 function getSearchType(settings) {
     return settings.searchType || SEARCH_LEGACY_TYPE_MAP[settings.searchVariant] || "pill";
 }
 
 function getSearchVariant(settings) {
-    return SEARCH_VARIANT_VALUES.includes(settings.searchVariant) ? settings.searchVariant : "auto";
+    return SEARCH_VARIANT_VALUES.includes(settings.searchVariant)
+        ? normalizeVariantName(settings.searchVariant, "auto")
+        : "auto";
 }
 
 function SearchBasicControls({ settings, updateSetting }) {
@@ -334,6 +314,8 @@ function SearchBasicControls({ settings, updateSetting }) {
                 }}
                 options={searchVariantOptions}
             />
+            {searchVariant === "3d" && <ThreeDSettingsControls prefix="search" settings={settings} updateSetting={updateSetting} />}
+            {searchVariant === "gradient" && <GradientSettingsControls prefix="search" settings={settings} updateSetting={updateSetting} />}
             <LabDropdown
                 label="Color"
                 value={searchColor}
@@ -414,20 +396,7 @@ const hybridModeOptions = [
     { value: "menu", label: "Menu · Tombol dropdown" },
 ];
 
-const hybridVariantOptions = [
-    { value: "auto", label: "Auto · Theme" },
-    { value: "default", label: "Default" },
-    { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" },
-    { value: "soft", label: "Soft" },
-    { value: "outlined", label: "Outlined" },
-    { value: "gradient", label: "Gradient" },
-    { value: "3d", label: "3D" },
-    { value: "duotone", label: "Duotone" },
-    { value: "holographic", label: "Holographic" },
-    { value: "glass", label: "Glass" },
-    { value: "unstyled", label: "Unstyled" },
-];
+const hybridVariantOptions = VARIANT_OPTIONS;
 
 const hybridColorOptions = [
     { value: "auto", label: "Auto · Light / Dark" },
@@ -525,7 +494,7 @@ function HybridOptionsControl({ options, onChange, mode, multiple }) {
 }
 function HybridDropdownBasicControls({ settings, updateSetting }) {
     const mode = settings.hybridMode || "input";
-    const variant = settings.hybridVariant || "auto";
+    const variant = normalizeVariantName(settings.hybridVariant || "auto", "auto");
     const { selection: color, customColor } = getHybridColorSettings(settings);
 
     return (
@@ -562,6 +531,8 @@ function HybridDropdownBasicControls({ settings, updateSetting }) {
                 onChange={(value) => updateSetting("hybridVariant", value)}
                 options={hybridVariantOptions}
             />
+            {variant === "3d" && <ThreeDSettingsControls prefix="hybrid" settings={settings} updateSetting={updateSetting} />}
+            {variant === "gradient" && <GradientSettingsControls prefix="hybrid" settings={settings} updateSetting={updateSetting} />}
             <LabDropdown
                 label="Color"
                 value={color}

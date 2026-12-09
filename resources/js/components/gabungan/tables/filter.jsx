@@ -4,6 +4,7 @@ import Button from '@/components/gabungan/dasar/Button';
 import Icon from '@/components/gabungan/dasar/Icon';
 import HybridDropdown from '@/components/gabungan/inputs/HybridDropdown';
 import DateRangeFilter from '@/components/gabungan/dates/DateRangeFilter';
+import { normalizeVariantName } from '@/components/gabungan/theme/StyleColor';
 
 const EMPTY_ARRAY = [];
 
@@ -76,6 +77,10 @@ export default function Filter({
     showIcon = true,
     triggerIcon = false,
     variant = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     color = 'auto',
     size = 36,
     radius = 7,
@@ -201,7 +206,11 @@ export default function Filter({
                         preserveEmptyTriggerLabel
                         placeholder={labels.filterButton ?? 'Filter'}
                         accentColor={color}
-                        variant={variant}
+                        variant={variant === 'auto' ? 'auto' : normalizeVariantName(variant)}
+                        gradientDirection={gradientDirection}
+                        threeDSides={threeDSides}
+                        threeDDepth={threeDDepth}
+                        threeDBevel={threeDBevel}
                         size={safeSize}
                         radius={radius}
                         menuWidth={menuWidth}

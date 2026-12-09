@@ -5,6 +5,7 @@ import Input from "@/components/gabungan/inputs/Input";
 import Checkbox from "@/components/gabungan/inputs/Checkbox";
 import Slider from "@/components/gabungan/inputs/Slider";
 import { ColorPickerControl } from "@/components/gabungan/theme/ColorPicker";
+import { VARIANT_OPTIONS, normalizeVariantName, normalizeThreeDSides } from "@/components/gabungan/theme/Style";
 
 // Adapter kecil untuk menyambungkan API komponen universal dengan panel ComponentLab.
 function LabTextInput({ label, value, onChange, placeholder, ...props }) {
@@ -100,20 +101,84 @@ function SliderControl({ label, value, onChange, min, max, step = 1, suffix = ""
     );
 }
 
-const componentControlVariantOptions = [
-    { value: "auto", label: "Auto · Theme" },
-    { value: "default", label: "Default" },
-    { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" },
-    { value: "soft", label: "Soft" },
-    { value: "outlined", label: "Outlined" },
-    { value: "gradient", label: "Gradient" },
-    { value: "3d", label: "3D" },
-    { value: "duotone", label: "Duotone" },
-    { value: "holographic", label: "Holographic" },
-    { value: "glass", label: "Glass" },
-    { value: "unstyled", label: "Unstyled" },
+const componentControlVariantOptions = VARIANT_OPTIONS;
+
+const gradientDirectionOptions = [
+    { value: "r", label: "To right →" },
+    { value: "l", label: "To left ←" },
+    { value: "t", label: "To top ↑" },
+    { value: "b", label: "To bottom ↓" },
+    { value: "tr", label: "Top right ↗" },
+    { value: "tl", label: "Top left ↖" },
+    { value: "br", label: "Bottom right ↘" },
+    { value: "bl", label: "Bottom left ↙" },
 ];
+
+const threeDSideOptions = [
+    { value: "top", label: "Top" },
+    { value: "bottom", label: "Bottom" },
+    { value: "left", label: "Left" },
+    { value: "right", label: "Right" },
+];
+
+function GradientSettingsControls({ prefix, settings, updateSetting }) {
+    const directionKey = `${prefix}GradientDirection`;
+    return (
+        <LabDropdown
+            label="Gradient direction"
+            value={settings[directionKey] || "br"}
+            onChange={(value) => updateSetting(directionKey, value)}
+            options={gradientDirectionOptions}
+        />
+    );
+}
+
+function ThreeDSettingsControls({ prefix, settings, updateSetting }) {
+    const sidesKey = `${prefix}ThreeDSides`;
+    const depthKey = `${prefix}ThreeDDepth`;
+    const selectedSides = normalizeThreeDSides(settings[sidesKey]);
+
+    const toggleSide = (side, checked) => {
+        const next = checked
+            ? Array.from(new Set([...selectedSides, side]))
+            : selectedSides.filter((item) => item !== side);
+        updateSetting(sidesKey, next.length > 0 ? next : ["bottom"]);
+    };
+
+    return (
+        <div className="col-span-full space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-neutral-600 dark:text-neutral-400">3D extrusion side</span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {threeDSideOptions.map((option) => {
+                        const checked = selectedSides.includes(option.value);
+                        return (
+                            <Checkbox
+                                key={option.value}
+                                label={option.label}
+                                checked={checked}
+                                onChange={(e) => toggleSide(option.value, e.currentTarget.checked)}
+                                size={14}
+                                radius={4}
+                                variant="auto"
+                                className="min-w-0 max-w-full"
+                                labelClassName="!text-xs !font-medium !text-neutral-700 dark:!text-neutral-200"
+                            />
+                        );
+                    })}
+                </div>
+            </div>
+            <SliderControl
+                label="3D depth"
+                value={Number(settings[depthKey] ?? 4)}
+                onChange={(value) => updateSetting(depthKey, value)}
+                min={1}
+                max={12}
+                suffix="px"
+            />
+        </div>
+    );
+}
 
 const sliderTypeOptions = [
     { value: "basic", label: "Basic · Standard" },
@@ -134,6 +199,7 @@ const sliderColorOptions = [
 
 function CheckboxBasicControls({ settings, updateSetting }) {
     const color = settings.checkboxColor || "auto";
+    const variant = normalizeVariantName(settings.checkboxVariant || "auto", "auto");
 
     return (
         <div className="col-span-full grid min-w-0 grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -160,10 +226,12 @@ function CheckboxBasicControls({ settings, updateSetting }) {
             />
             <LabDropdown
                 label="Variant"
-                value={settings.checkboxVariant || "auto"}
+                value={variant}
                 onChange={(value) => updateSetting("checkboxVariant", value)}
                 options={componentControlVariantOptions}
             />
+            {variant === "3d" && <ThreeDSettingsControls prefix="checkbox" settings={settings} updateSetting={updateSetting} />}
+            {variant === "gradient" && <GradientSettingsControls prefix="checkbox" settings={settings} updateSetting={updateSetting} />}
             <SliderControl
                 label="Size"
                 value={settings.checkboxSize ?? 18}
@@ -173,15 +241,13 @@ function CheckboxBasicControls({ settings, updateSetting }) {
                 suffix="px"
             />
             <SliderControl
-            label="Radius"
-            value={settings.checkboxRadius ?? 4}
-            onChange={(value) => updateSetting("checkboxRadius", value)}
-            min={0}
-            max={10}
-            suffix="px"
-            variant="3d"
-            color="auto"
-        />
+                label="Radius"
+                value={settings.checkboxRadius ?? 4}
+                onChange={(value) => updateSetting("checkboxRadius", value)}
+                min={0}
+                max={10}
+                suffix="px"
+            />
             <LabDropdown
                 label="Color"
                 value={color}
@@ -230,6 +296,7 @@ function SliderBasicControls({ settings, updateSetting }) {
     const lowerValue = Math.min(max, Math.max(min, Number(rangeValues[0] ?? min)));
     const upperValue = Math.min(max, Math.max(lowerValue, Number(rangeValues[1] ?? max)));
     const type = settings.sliderType || "basic";
+    const sliderVariant = normalizeVariantName(settings.sliderVariant || "auto", "auto");
 
     const updateMin = (raw) => {
         if (raw === "") return;
@@ -258,15 +325,17 @@ function SliderBasicControls({ settings, updateSetting }) {
             <LabTextInput label="Description" value={settings.sliderDescription ?? ""} onChange={(value) => updateSetting("sliderDescription", value)} placeholder="Additional information" />
             <LabTextInput label="Prefix" value={settings.sliderValuePrefix ?? ""} onChange={(value) => updateSetting("sliderValuePrefix", value)} placeholder="$" />
             <LabTextInput label="Suffix" value={settings.sliderValueSuffix ?? ""} onChange={(value) => updateSetting("sliderValueSuffix", value)} placeholder="%" />
-            <LabTextInput label="Minimum" type="number" value={String(min)} onChange={updateMin} placeholder="0" />
-            <LabTextInput label="Maximum" type="number" value={String(max)} onChange={updateMax} placeholder="100" />
-            <LabTextInput label="Step" type="number" value={String(settings.sliderStep ?? 1)} onChange={(raw) => updateSetting("sliderStep", Math.max(0.000001, Number(raw) || 1))} placeholder="1" />
+            <SliderControl label="Minimum" value={min} onChange={updateMin} min={-500} max={max} step={1} />
+            <SliderControl label="Maximum" value={max} onChange={updateMax} min={min} max={1000} step={1} />
+            <SliderControl label="Step" value={Number(settings.sliderStep ?? 1)} onChange={(next) => updateSetting("sliderStep", Math.max(0.1, Number(next) || 1))} min={0.1} max={50} step={0.1} />
             <LabDropdown
                 label="Variant"
-                value={settings.sliderVariant || "auto"}
+                value={sliderVariant}
                 onChange={(next) => updateSetting("sliderVariant", next)}
                 options={componentControlVariantOptions}
             />
+            {sliderVariant === "3d" && <ThreeDSettingsControls prefix="slider" settings={settings} updateSetting={updateSetting} />}
+            {sliderVariant === "gradient" && <GradientSettingsControls prefix="slider" settings={settings} updateSetting={updateSetting} />}
             <LabDropdown
                 label="Color"
                 value={settings.sliderColor || "auto"}
@@ -308,6 +377,7 @@ function SliderBasicControls({ settings, updateSetting }) {
 
 function SliderAdvancedControls({ settings, updateSetting }) {
     const type = settings.sliderType || "basic";
+    const sliderVariant = normalizeVariantName(settings.sliderVariant || "auto", "auto");
 
     return (
         <AccordionGroup title="Behavior" defaultOpen>
@@ -326,6 +396,8 @@ export {
     AccordionGroup,
     InlineToggle,
     SliderControl,
+    GradientSettingsControls,
+    ThreeDSettingsControls,
     CheckboxBasicControls,
     CheckboxAdvancedControls,
     SliderBasicControls,

@@ -5,28 +5,17 @@
 import {
     COLORS,
     LAYER_STYLES,
+    STANDARD_VARIANTS,
     getColorHex,
     getStyleColorValue,
     getVariantColorStyle,
+    normalizeThreeDSides,
+    normalizeVariantName,
 } from '../theme/Style';
 
 export const MENU_ANIMATIONS = ['gooey', 'pill', 'card', 'underline', 'minimal'];
 
-export const MENU_SURFACE_VARIANTS = [
-    'auto',
-    'default',
-    'filled',
-    'flat',
-    'soft',
-    'outlined',
-    'glass',
-    '3d',
-    'duotone',
-    'gradient',
-    'inset',
-    'holographic',
-    'unstyled',
-];
+export const MENU_SURFACE_VARIANTS = STANDARD_VARIANTS;
 
 export const LEGACY_SIZE_MAP = {
     sm: 32,
@@ -112,10 +101,6 @@ export function getMenuSizeSpec(size = 38) {
     };
 }
 
-/**
- * Mengonversi warna CSS apa pun (termasuk var(--primary), oklch(...), lab(...), color(srgb ...), rgb/hex)
- * menjadi string HEX (#rrggbb) yang valid agar perhitungan kontras & komponen pihak ketiga selalu akurat.
- */
 export function cssColorToHex(colorValue, fallback = '#27272a') {
     if (!colorValue) return fallback;
     const trimmed = String(colorValue).trim();
@@ -221,18 +206,20 @@ function getMenuEffectStyle(effect, effectColor) {
 function getMenuFrameSurface({
     variant = 'glass',
     surfaceColor = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     theme = 'dark',
     borderEnabled,
     borderColor = 'var(--border)',
     borderWidth = 1,
 }) {
-    const normalizedVariant = String(variant ?? 'glass').trim().toLowerCase();
-    const safeVariant = MENU_SURFACE_VARIANTS.includes(normalizedVariant) ? normalizedVariant : 'glass';
+    const safeVariant = normalizeVariantName(variant, 'glass');
 
     const normalizedColor = String(surfaceColor ?? 'auto').trim();
     const lowerColor = normalizedColor.toLowerCase();
     const isAutoColor = !normalizedColor || lowerColor === 'auto' || lowerColor === 'theme';
-    const isNeutralDefault = lowerColor === 'default';
 
     const resolvedColor = isAutoColor
         ? getStyleColorValue('auto')
@@ -242,7 +229,7 @@ function getMenuFrameSurface({
     let surfaceClassName = '';
     let surfaceStyle = {};
 
-    if (safeVariant === 'unstyled' || safeVariant === 'flat') {
+    if (safeVariant === 'unstyled') {
         surfaceClassName = 'bg-transparent border-0 shadow-none';
         surfaceStyle = {
             backgroundColor: 'transparent',
@@ -312,18 +299,9 @@ function getMenuFrameSurface({
                 borderWidth: '1px',
                 borderStyle: 'solid',
             };
-    } else if (safeVariant === 'inset') {
-        surfaceClassName = 'shadow-[inset_0_2px_8px_rgba(0,0,0,0.22),inset_0_-1px_2px_rgba(255,255,255,0.12)]';
-        surfaceStyle = {
-            backgroundColor: resolvedColor,
-            backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${resolvedColor} 40%, white), ${resolvedColor} 48%, color-mix(in srgb, ${resolvedColor} 78%, black))`,
-            borderColor: `color-mix(in srgb, ${resolvedColor} 42%, white)`,
-            borderWidth: '1px',
-            borderStyle: 'solid',
-        };
     } else {
         const shadowMap = {
-            '3d': 'shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.25),0_6px_14px_rgba(0,0,0,0.2)]',
+            '3d': 'shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_14px_rgba(0,0,0,0.2)]',
             duotone: 'shadow-md',
             gradient: 'shadow-md',
             holographic: 'shadow-md',
@@ -333,7 +311,10 @@ function getMenuFrameSurface({
             ...getVariantColorStyle({
                 variant: safeVariant,
                 color: resolvedColor,
-                gradientDirection: 'r',
+                gradientDirection,
+                threeDSides: normalizeThreeDSides(threeDSides),
+                threeDDepth,
+                threeDBevel,
             }),
         };
     }
@@ -366,6 +347,10 @@ export function getMenuLogic({
     variant = 'glass',
     color = 'auto',
     surfaceColor = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     activeTextColor,
     theme = 'dark',
     size = 38,
@@ -407,6 +392,10 @@ export function getMenuLogic({
     const frameSurface = getMenuFrameSurface({
         variant: effectiveVariant,
         surfaceColor,
+        gradientDirection,
+        threeDSides,
+        threeDDepth,
+        threeDBevel,
         theme,
         borderEnabled: isUnderline ? false : borderEnabled,
         borderColor,

@@ -1,7 +1,7 @@
 import {
-    SelectControl, TextControl, TextareaControl, NumberControl, IconNameControl,
+    SelectControl, TextControl, TextareaControl, IconNameControl,
     ColorPickerControl, RangeControl, ToggleControl, CheckboxGrid, AutoOrHexColorControl,
-    AccordionGroup, EffectSettingsGroup, BorderSettingsGroup,
+    ThreeDSettingsControls, GradientSettingsControls, AccordionGroup, EffectSettingsGroup, BorderSettingsGroup,
     BackgroundSettingsControl, AnimationSettingsControl, CornerFrameControls,
 } from "./ComponentLabDasarControls";
 import {
@@ -17,7 +17,7 @@ import {
 
 export {
     SelectControl, TextControl, TextareaControl, NumberControl, ColorPickerControl,
-    RangeControl, ToggleControl, CheckboxGrid, AutoOrHexColorControl,
+    RangeControl, ToggleControl, CheckboxGrid, AutoOrHexColorControl, ThreeDSettingsControls, GradientSettingsControls,
 } from "./ComponentLabDasarControls";
 
 /* -------------------------------------------------------------------------- */
@@ -28,12 +28,16 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
     const bindAutoColor = (key, customKey) => (v) => { updateSetting(key, v); updateSetting(customKey, v === "auto" ? "" : v); };
 
     if (selectedComponent === "Button") {
+        const isThreeD = (settings.buttonVariant || "auto") === "3d";
+        const isGradient = (settings.buttonVariant || "auto") === "gradient";
         return (
             <>
                 <TextControl label="Button label" value={settings.buttonLabel} onChange={(v) => updateSetting("buttonLabel", v)} placeholder="Get started" />
-                <SelectControl label="Variant" value={settings.buttonVariant || "auto"} onChange={(v) => updateSetting("buttonVariant", v)} options={buttonVariantOptions} />
+                <SelectControl label="Variant" value={settings.buttonVariant || "auto"} onChange={(v) => { updateSetting("buttonVariant", v); updateSetting("buttonGradient", v === "gradient"); }} options={buttonVariantOptions} />
+                {isThreeD && <ThreeDSettingsControls prefix="button" settings={settings} updateSetting={updateSetting} />}
+                {isGradient && <GradientSettingsControls prefix="button" settings={settings} updateSetting={updateSetting} />}
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.buttonColor || "auto"} onChange={bindAutoColor("buttonColor", "buttonCustomColor")} fallback="#3B82F6" />
-                <NumberControl label="Size" value={settings.buttonSize ?? 40} onChange={(v) => updateSetting("buttonSize", v)} min={16} step={1} suffix="px" />
+                <RangeControl label="Size" value={settings.buttonSize ?? 40} onChange={(v) => updateSetting("buttonSize", v)} min={16} max={96} step={1} suffix="px" />
                 <SelectControl label="Shape" value={settings.buttonShape} onChange={(v) => updateSetting("buttonShape", v)} options={shapeOptions} />
                 <RangeControl label="Radius" value={parseRadius(settings.buttonRadius, 16)} onChange={(v) => updateSetting("buttonRadius", v)} min={0} max={48} suffix="px" step={1} disabled={settings.buttonShape !== "default"} />
                 <SelectControl label="Width" value={settings.buttonWidth} onChange={(v) => updateSetting("buttonWidth", v)} options={widthOptions} />
@@ -42,12 +46,16 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
     }
 
     if (selectedComponent === "CustomCard") {
+        const isThreeD = (settings.cardVariant || "auto") === "3d";
+        const isGradient = (settings.cardVariant || "auto") === "gradient";
         return (
             <div className="col-span-full grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <TextControl label="Card title" value={settings.cardTitle} onChange={(v) => updateSetting("cardTitle", v)} placeholder="A reusable card" />
                 <TextControl label="Description" value={settings.cardDescription} onChange={(v) => updateSetting("cardDescription", v)} placeholder="Describe the card" />
                 <TextControl label="Action label" value={settings.cardButtonLabel} onChange={(v) => updateSetting("cardButtonLabel", v)} placeholder="View details" />
                 <SelectControl label="Variant" value={settings.cardVariant || "auto"} onChange={(v) => updateSetting("cardVariant", v)} options={cardVariantOptions} />
+                {isThreeD && <ThreeDSettingsControls prefix="card" settings={settings} updateSetting={updateSetting} />}
+                {isGradient && <GradientSettingsControls prefix="card" settings={settings} updateSetting={updateSetting} />}
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.cardColor || "auto"} onChange={bindAutoColor("cardColor", "cardCustomColor")} fallback="#D0021B" />
                 <SelectControl label="Shape" value={settings.cardShape} onChange={(v) => updateSetting("cardShape", v)} options={shapeOptions} />
                 <RangeControl label="Radius" value={parseRadius(settings.cardRadius, 16)} onChange={(v) => updateSetting("cardRadius", v)} min={0} max={48} suffix="px" step={1} disabled={settings.cardShape !== "default"} />
@@ -64,7 +72,7 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
                 <div className="col-span-full"><TextareaControl label="Text content" value={settings.typographyText} onChange={(v) => updateSetting("typographyText", v)} placeholder="Ketik teks. Pisahkan baris untuk membuat bullets atau numbering." rows={3} /></div>
                 <SelectControl label="Format" value={settings.typographyVariant} onChange={(v) => updateSetting("typographyVariant", v)} options={typographyVariantOptions} />
                 <SelectControl label="Font family" value={settings.typographyFontFamily} onChange={(v) => updateSetting("typographyFontFamily", v)} options={fontFamilyOptions} />
-                <NumberControl label="Font size" value={settings.typographySize} onChange={(v) => updateSetting("typographySize", v)} min={8} max={120} step={1} suffix="px" />
+                <RangeControl label="Font size" value={settings.typographySize} onChange={(v) => updateSetting("typographySize", v)} min={8} max={120} step={1} suffix="px" />
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.typographyColor || "auto"} onChange={bindAutoColor("typographyColor", "typographyCustomColor")} fallback="#D0021B" />
                 <SelectControl label="Alignment" value={settings.typographyAlign} onChange={(v) => updateSetting("typographyAlign", v)} options={typographyAlignOptions} />
             </>
@@ -85,10 +93,14 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
     }
 
     if (selectedComponent === "Badge") {
+        const isThreeD = (settings.badgeVariant || "auto") === "3d";
+        const isGradient = (settings.badgeVariant || "auto") === "gradient";
         return (
             <>
                 <TextControl label="Badge label" value={settings.badgeLabel} onChange={(v) => updateSetting("badgeLabel", v)} placeholder="New release" disabled={Boolean(settings.badgeCountMode)} />
-                <SelectControl label="Variant" value={settings.badgeVariant || "auto"} onChange={(v) => updateSetting("badgeVariant", v)} options={badgeVariantOptions} />
+                <SelectControl label="Variant" value={settings.badgeVariant || "auto"} onChange={(v) => { updateSetting("badgeVariant", v); updateSetting("badgeGradient", v === "gradient"); }} options={badgeVariantOptions} />
+                {isThreeD && <ThreeDSettingsControls prefix="badge" settings={settings} updateSetting={updateSetting} />}
+                {isGradient && <GradientSettingsControls prefix="badge" settings={settings} updateSetting={updateSetting} />}
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.badgeColor || "auto"} onChange={bindAutoColor("badgeColor", "badgeCustomColor")} fallback="#3B82F6" />
                 <RangeControl label="Size (height)" value={Number(settings.badgeSize ?? 26)} onChange={(v) => updateSetting("badgeSize", v)} min={16} max={48} step={1} suffix="px" />
                 <SelectControl label="Shape" value={settings.badgeShape || "pill"} onChange={(v) => updateSetting("badgeShape", v)} options={badgeShapeOptions} />
@@ -98,13 +110,17 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
     }
 
     if (selectedComponent === "Tooltip") {
+        const isThreeD = (settings.tooltipVariant || "auto") === "3d";
+        const isGradient = (settings.tooltipVariant || "auto") === "gradient";
         return (
             <>
                 <TextControl label="Tooltip text" value={settings.tooltipContent ?? "Copy link"} onChange={(v) => updateSetting("tooltipContent", v)} placeholder="Copy link" />
                 <SelectControl label="Side" value={settings.tooltipSide || "top"} onChange={(v) => updateSetting("tooltipSide", v)} options={tooltipSideOptions} />
-                <SelectControl label="Variant" value={settings.tooltipVariant || "auto"} onChange={(v) => updateSetting("tooltipVariant", v)} options={tooltipVariantOptions} />
+                <SelectControl label="Variant" value={settings.tooltipVariant || "auto"} onChange={(v) => { updateSetting("tooltipVariant", v); updateSetting("tooltipGradient", v === "gradient"); }} options={tooltipVariantOptions} />
+                {isThreeD && <ThreeDSettingsControls prefix="tooltip" settings={settings} updateSetting={updateSetting} />}
+                {isGradient && <GradientSettingsControls prefix="tooltip" settings={settings} updateSetting={updateSetting} />}
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.tooltipColor || "auto"} onChange={bindAutoColor("tooltipColor", "tooltipCustomColor")} fallback="#3B82F6" />
-                <NumberControl label="Size" value={settings.tooltipSize ?? 13} onChange={(v) => updateSetting("tooltipSize", v)} min={10} max={32} step={1} suffix="px" />
+                <RangeControl label="Size" value={settings.tooltipSize ?? 13} onChange={(v) => updateSetting("tooltipSize", v)} min={10} max={32} step={1} suffix="px" />
                 <RangeControl label="Radius" value={parseRadius(settings.tooltipRadius, 8)} onChange={(v) => updateSetting("tooltipRadius", v)} min={0} max={24} step={1} suffix="px" />
                 <ToggleControl label="Keep tooltip open" checked={Boolean(settings.tooltipAlwaysOpen)} onChange={(v) => updateSetting("tooltipAlwaysOpen", v)} fieldAligned />
             </>
@@ -113,6 +129,8 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
 
     if (selectedComponent === "Modal") {
         const mode = settings.modalMode || "standard";
+        const isThreeD = (settings.modalVariant || "auto") === "3d";
+        const isGradient = (settings.modalVariant || "auto") === "gradient";
         return (
             <>
                 <SelectControl label="Modal type" value={mode} onChange={(v) => updateSetting("modalMode", v)} options={modalModeOptions} />
@@ -120,6 +138,8 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
                 <TextControl label="Title" value={settings.modalTitle ?? "Konfigurasi Sistem Modal"} onChange={(v) => updateSetting("modalTitle", v)} placeholder="Judul modal" />
                 <TextControl label="Description" value={settings.modalDescription ?? "Modal responsif dengan ukuran numerik dan tema gelap/terang otomatis."} onChange={(v) => updateSetting("modalDescription", v)} placeholder="Deskripsi singkat modal" />
                 <SelectControl label="Variant" value={settings.modalVariant || "auto"} onChange={(v) => updateSetting("modalVariant", v)} options={modalVariantOptions} />
+                {isThreeD && <ThreeDSettingsControls prefix="modal" settings={settings} updateSetting={updateSetting} />}
+                {isGradient && <GradientSettingsControls prefix="modal" settings={settings} updateSetting={updateSetting} />}
                 <AutoOrHexColorControl label="Color" pickerLabel="Custom HEX color" value={settings.modalColor || "auto"} onChange={bindAutoColor("modalColor", "modalCustomColor")} fallback="#3B82F6" />
                 <RangeControl label="Size (max width)" value={Number(settings.modalSize ?? 560)} onChange={(v) => updateSetting("modalSize", v)} min={320} max={1100} step={10} suffix="px" />
                 <SelectControl label="Shape" value={settings.modalShape || "default"} onChange={(v) => updateSetting("modalShape", v)} options={shapeOptions} />
@@ -139,15 +159,10 @@ export function ComponentLabDasarBasicControls({ selectedComponent, settings, up
 /* -------------------------------------------------------------------------- */
 
 function ButtonAdvancedControls({ settings, updateSetting }) {
-    const gradientActive = Boolean(settings.buttonGradient || settings.buttonVariant === "gradient");
     return (
         <>
             <BackgroundSettingsControl prefix="button" settings={settings} updateSetting={updateSetting} />
             <AnimationSettingsControl prefix="button" settings={settings} updateSetting={updateSetting} />
-            <AccordionGroup title="Gradient" defaultOpen={gradientActive}>
-                <ToggleControl label="Enable gradient" checked={settings.buttonGradient} onChange={(v) => updateSetting("buttonGradient", v)} fieldAligned={gradientActive} />
-                {gradientActive && <SelectControl label="Gradient direction" value={settings.buttonGradientDirection} onChange={(v) => updateSetting("buttonGradientDirection", v)} options={gradientDirectionOptions} />}
-            </AccordionGroup>
             <EffectSettingsGroup prefix="button" settings={settings} updateSetting={updateSetting} />
             <BorderSettingsGroup prefix="button" settings={settings} updateSetting={updateSetting} fallbackColor="#FFFFFF" />
             <AccordionGroup title="Loading" defaultOpen={settings.buttonLoading}>
@@ -171,15 +186,10 @@ function ButtonAdvancedControls({ settings, updateSetting }) {
 }
 
 function CardAdvancedControls({ settings, updateSetting }) {
-    const isGradient = settings.cardVariant === "gradient";
     return (
         <>
             <BackgroundSettingsControl prefix="card" settings={settings} updateSetting={updateSetting} />
             <AnimationSettingsControl prefix="card" settings={settings} updateSetting={updateSetting} />
-            <AccordionGroup title="Gradient" defaultOpen={isGradient}>
-                <ToggleControl label="Use gradient variant" checked={isGradient} onChange={(v) => updateSetting("cardVariant", v ? "gradient" : "auto")} fieldAligned={isGradient} />
-                {isGradient && <SelectControl label="Gradient direction" value={settings.cardGradientDirection} onChange={(v) => updateSetting("cardGradientDirection", v)} options={gradientDirectionOptions} />}
-            </AccordionGroup>
             <EffectSettingsGroup prefix="card" settings={settings} updateSetting={updateSetting} />
             <BorderSettingsGroup prefix="card" settings={settings} updateSetting={updateSetting} defaultStyle="solid" defaultWidth={2} />
             <AccordionGroup title="Image" defaultOpen={settings.cardImageEnabled}>
@@ -231,8 +241,8 @@ function TypographyAdvancedControls({ settings, updateSetting }) {
     return (
         <>
             <AccordionGroup title="Text layout" defaultOpen>
-                <NumberControl label="Line spacing" value={settings.typographyLineHeight ?? 1.5} onChange={(v) => updateSetting("typographyLineHeight", v)} min={0.8} max={3} step={0.1} suffix="×" />
-                <NumberControl label="Character spacing" value={settings.typographyLetterSpacing ?? 0} onChange={(v) => updateSetting("typographyLetterSpacing", v)} min={-5} max={20} step={0.5} suffix="px" />
+                <RangeControl label="Line spacing" value={settings.typographyLineHeight ?? 1.5} onChange={(v) => updateSetting("typographyLineHeight", v)} min={0.8} max={3} step={0.1} suffix="×" />
+                <RangeControl label="Character spacing" value={settings.typographyLetterSpacing ?? 0} onChange={(v) => updateSetting("typographyLetterSpacing", v)} min={-5} max={20} step={0.5} suffix="px" />
                 <div className="sm:col-span-2"><SelectControl label="Bullets / numbering" value={settings.typographyListStyle || "none"} onChange={(v) => updateSetting("typographyListStyle", v)} options={typographyListStyleOptions} /></div>
             </AccordionGroup>
             <AccordionGroup title="Text style" defaultOpen>
@@ -384,7 +394,6 @@ function IconAdvancedControls({ settings, updateSetting }) {
 }
 
 function BadgeAdvancedControls({ settings, updateSetting }) {
-    const gradientActive = Boolean(settings.badgeGradient || settings.badgeVariant === "gradient");
     return (
         <>
             <AnimationSettingsControl prefix="badge" settings={settings} updateSetting={updateSetting} />
@@ -392,8 +401,8 @@ function BadgeAdvancedControls({ settings, updateSetting }) {
                 <div className="sm:col-span-2"><ToggleControl label="Enable counter mode" checked={Boolean(settings.badgeCountMode)} onChange={(v) => updateSetting("badgeCountMode", v)} /></div>
                 {settings.badgeCountMode && (
                     <>
-                        <NumberControl label="Count" value={settings.badgeCount ?? 12} onChange={(v) => updateSetting("badgeCount", v)} min={0} step={1} />
-                        <NumberControl label="Max count" value={settings.badgeMax ?? 99} onChange={(v) => updateSetting("badgeMax", v)} min={1} step={1} />
+                        <RangeControl label="Count" value={settings.badgeCount ?? 12} onChange={(v) => updateSetting("badgeCount", v)} min={0} max={999} step={1} />
+                        <RangeControl label="Max count" value={settings.badgeMax ?? 99} onChange={(v) => updateSetting("badgeMax", v)} min={1} max={999} step={1} />
                         <CheckboxGrid columns={1}><ToggleControl label="Show when zero" checked={Boolean(settings.badgeShowZero)} onChange={(v) => updateSetting("badgeShowZero", v)} /></CheckboxGrid>
                     </>
                 )}
@@ -410,10 +419,6 @@ function BadgeAdvancedControls({ settings, updateSetting }) {
                 <TextControl label="Right icon" value={settings.badgeRightIcon || ""} onChange={(v) => updateSetting("badgeRightIcon", v)} placeholder="arrowRight" />
                 <ToggleControl label="Removable (close button)" checked={Boolean(settings.badgeRemovable)} onChange={(v) => updateSetting("badgeRemovable", v)} fieldAligned={Boolean(settings.badgeRemovable)} />
                 {settings.badgeRemovable && <TextControl label="Remove aria-label" value={settings.badgeRemoveLabel || "Hapus"} onChange={(v) => updateSetting("badgeRemoveLabel", v)} placeholder="Hapus" />}
-            </AccordionGroup>
-            <AccordionGroup title="Gradient" defaultOpen={gradientActive}>
-                <ToggleControl label="Enable gradient" checked={Boolean(settings.badgeGradient)} onChange={(v) => updateSetting("badgeGradient", v)} fieldAligned={gradientActive} />
-                {gradientActive && <SelectControl label="Gradient direction" value={settings.badgeGradientDirection || "br"} onChange={(v) => updateSetting("badgeGradientDirection", v)} options={gradientDirectionOptions} />}
             </AccordionGroup>
             <EffectSettingsGroup prefix="badge" settings={settings} updateSetting={updateSetting} defaults={{ opacity: 0.24, offsetX: 0, offsetY: 8, blur: 24, spread: 0 }} />
             <BorderSettingsGroup prefix="badge" settings={settings} updateSetting={updateSetting} defaultStyle="solid" defaultWidth={1} maxWidth={6} />
@@ -461,7 +466,6 @@ function TooltipAdvancedControls({ settings, updateSetting }) {
 
 function ModalAdvancedControls({ settings, updateSetting }) {
     const mode = settings.modalMode || "standard";
-    const variant = settings.modalVariant || "auto";
 
     return (
         <>
@@ -480,10 +484,6 @@ function ModalAdvancedControls({ settings, updateSetting }) {
                 <SelectControl label="Backdrop overlay" value={settings.modalOverlay || "default"} onChange={(v) => updateSetting("modalOverlay", v)} options={modalOverlayOptions} />
                 <SelectControl label="Section divider" value={settings.modalLayoutDivider || "visible"} onChange={(v) => updateSetting("modalLayoutDivider", v)} options={modalLayoutDividerOptions} />
                 {mode === "standard" && <div className="sm:col-span-2"><SelectControl label="Body layout" value={settings.modalBodyLayout || "default"} onChange={(v) => updateSetting("modalBodyLayout", v)} options={modalBodyLayoutOptions} /></div>}
-            </AccordionGroup>
-            <AccordionGroup title="Gradient" defaultOpen={variant === "gradient"}>
-                <ToggleControl label="Use gradient variant" checked={variant === "gradient"} onChange={(v) => updateSetting("modalVariant", v ? "gradient" : "auto")} fieldAligned={variant === "gradient"} />
-                {variant === "gradient" && <SelectControl label="Gradient direction" value={settings.modalGradientDirection || "br"} onChange={(v) => updateSetting("modalGradientDirection", v)} options={gradientDirectionOptions} />}
             </AccordionGroup>
             <EffectSettingsGroup prefix="modal" settings={settings} updateSetting={updateSetting} defaults={{ opacity: 0.28, offsetX: 0, offsetY: 12, blur: 28, spread: 0, minOffset: -24, maxOffset: 24, maxOffsetY: 36, maxBlur: 64 }} />
             <BorderSettingsGroup prefix="modal" settings={settings} updateSetting={updateSetting} defaultStyle="solid" defaultWidth={2} />

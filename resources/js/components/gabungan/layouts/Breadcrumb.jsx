@@ -45,6 +45,10 @@ export default function Breadcrumb({
     activeColor,
     separatorColor,
     variant = 'plain',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     surfaceColor = 'default',
     paddingX = 0,
     paddingY = 0,
@@ -254,7 +258,14 @@ export default function Breadcrumb({
     const hasSurface = variant && variant !== 'plain';
     const surfaceStyle = hasSurface
         ? {
-            ...getVariantColorStyle({ variant, color: surfaceColor }),
+            ...getVariantColorStyle({
+                variant,
+                color: surfaceColor,
+                gradientDirection,
+                threeDSides,
+                threeDDepth,
+                threeDBevel,
+            }),
             ...getShapeStyle('default', false, false, Number(radius) || 0),
             ...(variant === 'outlined' || variant === 'default'
                 ? getBorderStyle({ borderColor: borderColor || surfaceColor, borderWidth })

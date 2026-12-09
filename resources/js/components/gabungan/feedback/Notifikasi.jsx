@@ -2,7 +2,13 @@ import { isValidElement, useCallback, useId, useMemo } from 'react';
 import { notifications as mantineNotifications } from '@mantine/notifications';
 import Icon from '@/components/gabungan/dasar/Icon';
 import Loading from '@/components/gabungan/feedback/Loading';
-import { hexToRgba } from '@/components/gabungan/theme/Style';
+import {
+    getStyleColorValue,
+    getVariantColorStyle,
+    hexToRgba,
+    normalizeThreeDSides,
+    normalizeVariantName,
+} from '@/components/gabungan/theme/Style';
 import SwipeToast from '@/components/reactbit/micro/SwipeToast';
 
 /* -------------------------------------------------------------------------- */
@@ -33,7 +39,7 @@ const NOTIFICATION_ACCENTS = {
     loading: '#2563EB',
 };
 
-const VALID_VARIANTS = new Set(['default', 'filled', 'outline']);
+const DARK_TEXT_VARIANTS = new Set(['default', 'soft', 'outlined', 'glass', 'unstyled']);
 
 const POSITIONS = {
     'top-right': 'fixed right-5 top-5',
@@ -69,7 +75,10 @@ function normalizeType(type) {
 }
 
 function normalizeVariant(variant) {
-    return VALID_VARIANTS.has(variant) ? variant : 'default';
+    if (typeof variant === 'string' && variant.trim().toLowerCase() === 'outline') {
+        return 'outlined';
+    }
+    return normalizeVariantName(variant, 'default');
 }
 
 function getDefaultIcon(type, accent) {
@@ -134,6 +143,10 @@ function renderToastFromInput(input = {}, id) {
             showIcon={input.showIcon !== false}
             icon={input.icon}
             variant={input.variant || 'default'}
+            gradientDirection={input.gradientDirection || 'br'}
+            threeDSides={input.threeDSides || ['bottom']}
+            threeDDepth={input.threeDDepth ?? 4}
+            threeDBevel={input.threeDBevel === true}
             accentColor={input.accentColor || input.color || NOTIFICATION_ACCENTS[type]}
             textColor={input.textColor}
             fuseColor={input.fuseColor}
@@ -280,6 +293,10 @@ export function Toast({
     actionLabel: actionLabelProp = '',
     onAction,
     variant = 'default',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     accentColor,
     color,
     previewMode = false,
@@ -297,11 +314,12 @@ export function Toast({
     const toastId = useId();
     const safeType = normalizeType(type);
     const safeVariant = normalizeVariant(variant);
-    const accent = accentColor || color || NOTIFICATION_ACCENTS[safeType];
+    const rawAccent = accentColor || color || NOTIFICATION_ACCENTS[safeType];
+    const accent = getStyleColorValue(rawAccent, 'blue');
     const resolvedMessage = message ?? description ?? '';
-    const resolvedTextColor = textColor
-        || (safeVariant === 'filled' ? '#FFFFFF' : safeVariant === 'default' ? '#1F2937' : undefined);
-    const iconColor = safeVariant === 'filled' ? (resolvedTextColor || '#FFFFFF') : accent;
+    const isLightSurface = DARK_TEXT_VARIANTS.has(safeVariant);
+    const resolvedTextColor = textColor || (isLightSurface ? '#1F2937' : '#FFFFFF');
+    const iconColor = isLightSurface ? accent : (resolvedTextColor || '#FFFFFF');
     const resolvedIcon = showIcon ? resolveNotificationIcon(icon, safeType, iconColor) : null;
     const canDismiss = dismissible !== false && showCloseButton !== false;
 
@@ -323,17 +341,31 @@ export function Toast({
         onAction?.();
     };
 
-    const toastBackground = safeVariant === 'outline'
-        ? 'transparent'
-        : safeVariant === 'filled'
-            ? accent
-            : '#FFFFFF';
+    const generatedSurfaceStyle = safeVariant === 'default'
+        ? {
+            backgroundColor: '#FFFFFF',
+            backgroundImage: 'none',
+            borderColor: hexToRgba(accent, 0.32),
+            boxShadow: 'none',
+        }
+        : getVariantColorStyle({
+            variant: safeVariant === 'auto' ? 'filled' : safeVariant,
+            color: accent,
+            gradientDirection,
+            threeDSides: normalizeThreeDSides(threeDSides),
+            threeDDepth: Number(threeDDepth ?? 4) || 4,
+            threeDBevel: Boolean(threeDBevel),
+        });
 
-    const borderColor = safeVariant === 'outline'
-        ? accent
-        : safeVariant === 'default'
-            ? hexToRgba(accent, 0.32)
-            : accent;
+    const BORDERLESS_VARIANTS = new Set(['filled', 'gradient', '3d', 'duotone', 'holographic', 'unstyled']);
+    const isBorderlessSurface = BORDERLESS_VARIANTS.has(safeVariant);
+    const toastBackground = generatedSurfaceStyle.backgroundColor || '#FFFFFF';
+    const toastBackgroundImage = generatedSurfaceStyle.backgroundImage || 'none';
+    const toastBoxShadow = generatedSurfaceStyle.boxShadow || 'none';
+    const borderColor = isBorderlessSurface
+        ? 'transparent'
+        : (generatedSurfaceStyle.borderColor || accent);
+    const resolvedFuseColor = fuseColor || (isLightSurface ? accent : 'rgba(255, 255, 255, 0.78)');
 
     const safeWidth = Math.max(220, Number(width) || 332);
     const toastDuration = Math.max(0, Number(duration) || 0);
@@ -374,6 +406,8 @@ export function Toast({
                 ...wrapperStyle,
                 '--notification-border': borderColor,
                 '--notification-accent': accent,
+                '--notification-bg-image': toastBackgroundImage,
+                '--notification-shadow': toastBoxShadow,
                 ...(resolvedTextColor ? { '--notification-text': resolvedTextColor } : {}),
             }}
             data-toast-id={toastId}
@@ -382,18 +416,31 @@ export function Toast({
             <style>{`
                 .notification-toast .swipe-toast__card {
                     box-sizing: border-box;
-                    border: 1px solid var(--notification-border, transparent);
+                    border: ${isBorderlessSurface ? '0 solid transparent' : '1px solid var(--notification-border, transparent)'} !important;
+                    background-image: var(--notification-bg-image, none) !important;
+                    background-origin: border-box;
+                    background-clip: border-box;
                 }
-                .notification-toast--outline .swipe-toast__card {
+                .notification-toast--outlined .swipe-toast__card {
                     background: transparent !important;
-                    border-width: 1.5px;
+                    background-image: none !important;
+                    border-width: 1.5px !important;
                     color: var(--notification-text, #1F2937);
                 }
-                .dark .notification-toast--outline .swipe-toast__card {
+                .dark .notification-toast--outlined .swipe-toast__card {
                     color: var(--notification-text, #F8FAFC);
                 }
-                .notification-toast--filled .swipe-toast__card {
-                    border-color: var(--notification-accent);
+                .notification-toast--glass .swipe-toast__card {
+                    backdrop-filter: blur(12px);
+                    -webkit-backdrop-filter: blur(12px);
+                }
+                .notification-toast--3d .swipe-toast__card {
+                    box-shadow: var(--notification-shadow, none) !important;
+                }
+                .notification-toast--unstyled .swipe-toast__card {
+                    background: transparent !important;
+                    background-image: none !important;
+                    box-shadow: none !important;
                 }
             `}</style>
             <SwipeToast
@@ -406,7 +453,7 @@ export function Toast({
                 onClose={onClose}
                 background={toastBackground}
                 color={resolvedTextColor}
-                fuseColor={fuseColor || accent}
+                fuseColor={resolvedFuseColor}
                 width={width}
                 radius={radius}
                 slideMs={slideMs}

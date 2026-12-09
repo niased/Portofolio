@@ -8,6 +8,8 @@ import {
     getVariantColorStyle,
     getBorderStyle,
     getShapeStyle,
+    normalizeVariantName,
+    normalizeThreeDSides,
 } from '../theme/Style';
 
 const SLIDER_TYPES = ['basic', 'underline', 'range'];
@@ -69,6 +71,10 @@ export const Slider = forwardRef(function Slider({
     radius = 999,
     color = 'auto',
     variant = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     showValue = true,
     showMinMax = true,
     markStep = 5,
@@ -103,17 +109,16 @@ export const Slider = forwardRef(function Slider({
             ? color.trim()
             : getStyleColorValue(color, COLORS[color] ? color : 'blue');
 
-    const normalizedVariant = String(variant ?? 'auto').toLowerCase();
-    const supportedVariants = [
-        'auto', 'default', 'filled', 'flat', 'soft', 'outlined',
-        'gradient', '3d', 'duotone', 'holographic', 'glass', 'unstyled',
-    ];
-    const safeVariant = supportedVariants.includes(normalizedVariant) ? normalizedVariant : 'auto';
+    const safeVariant = normalizeVariantName(variant, 'auto');
     const styleVariant = ['auto', 'default', 'unstyled'].includes(safeVariant) ? 'filled' : safeVariant;
 
     const generatedActiveStyle = getVariantColorStyle({
         variant: styleVariant,
         color: resolvedColor,
+        gradientDirection,
+        threeDSides: normalizeThreeDSides(threeDSides),
+        threeDDepth: Number(threeDDepth ?? 4) || 4,
+        threeDBevel: Boolean(threeDBevel),
     });
 
     // Variant changes the treatment (filled, soft, outlined, etc.), while

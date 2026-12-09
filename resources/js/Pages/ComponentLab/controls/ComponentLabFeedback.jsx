@@ -5,6 +5,7 @@ import Input from '@/components/gabungan/inputs/Input';
 import Checkbox from '@/components/gabungan/inputs/Checkbox';
 import Slider from '@/components/gabungan/inputs/Slider';
 import { ColorPickerControl as UniversalColorPickerControl } from '@/components/gabungan/theme/ColorPicker';
+import { VARIANT_OPTIONS, normalizeThreeDSides, normalizeVariantName } from '@/components/gabungan/theme/Style';
 
 const displayOptions = [
     { value: 'inline', label: 'Inline' },
@@ -92,11 +93,82 @@ const notificationPositionOptions = [
     { value: 'bottom-center', label: 'Bottom center' },
 ];
 
-const notificationVariantOptions = [
-    { value: 'default', label: 'Default' },
-    { value: 'filled', label: 'Filled' },
-    { value: 'outline', label: 'Outline' },
+const notificationVariantOptions = VARIANT_OPTIONS;
+const NOTIFICATION_LIGHT_VARIANTS = new Set(['default', 'soft', 'outlined', 'glass', 'unstyled']);
+
+const gradientDirectionOptions = [
+    { value: 'r', label: 'To right →' },
+    { value: 'l', label: 'To left ←' },
+    { value: 't', label: 'To top ↑' },
+    { value: 'b', label: 'To bottom ↓' },
+    { value: 'tr', label: 'Top right ↗' },
+    { value: 'tl', label: 'Top left ↖' },
+    { value: 'br', label: 'Bottom right ↘' },
+    { value: 'bl', label: 'Bottom left ↙' },
 ];
+
+const threeDSideOptions = [
+    { value: 'top', label: 'Top' },
+    { value: 'bottom', label: 'Bottom' },
+    { value: 'left', label: 'Left' },
+    { value: 'right', label: 'Right' },
+];
+
+function NotificationGradientControls({ settings, updateSetting }) {
+    return (
+        <SelectControl
+            label="Gradient direction"
+            value={settings.notificationGradientDirection || 'br'}
+            onChange={(value) => updateSetting('notificationGradientDirection', value)}
+            options={gradientDirectionOptions}
+        />
+    );
+}
+
+function NotificationThreeDControls({ settings, updateSetting }) {
+    const selectedSides = normalizeThreeDSides(settings.notificationThreeDSides);
+
+    const toggleSide = (side, checked) => {
+        const next = checked
+            ? Array.from(new Set([...selectedSides, side]))
+            : selectedSides.filter((item) => item !== side);
+        updateSetting('notificationThreeDSides', next.length > 0 ? next : ['bottom']);
+    };
+
+    return (
+        <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-neutral-600 dark:text-neutral-400">3D extrusion side</span>
+                <div className="grid grid-cols-2 gap-2">
+                    {threeDSideOptions.map((option) => {
+                        const checked = selectedSides.includes(option.value);
+                        return (
+                            <Checkbox
+                                key={option.value}
+                                label={option.label}
+                                checked={checked}
+                                onChange={(e) => toggleSide(option.value, e.currentTarget.checked)}
+                                size={14}
+                                radius={4}
+                                variant="auto"
+                                className="min-w-0 max-w-full"
+                                labelClassName="!text-xs !font-medium !text-neutral-700 dark:!text-neutral-200"
+                            />
+                        );
+                    })}
+                </div>
+            </div>
+            <RangeControl
+                label="3D depth"
+                value={Number(settings.notificationThreeDDepth ?? 4)}
+                onChange={(value) => updateSetting('notificationThreeDDepth', value)}
+                min={1}
+                max={12}
+                suffix="px"
+            />
+        </div>
+    );
+}
 
 const notificationTypeColors = {
     success: '#16A34A',
@@ -525,6 +597,10 @@ export function ComponentLabFeedbackAdvancedControls({ selectedComponent, settin
 
     if (selectedComponent === 'Notifikasi') {
         const type = settings.notificationType || 'success';
+        const rawVariant = settings.notificationVariant === 'outline' ? 'outlined' : (settings.notificationVariant || 'default');
+        const variant = normalizeVariantName(rawVariant, 'default');
+        const isLightVariant = NOTIFICATION_LIGHT_VARIANTS.has(variant);
+        const defaultTextColor = isLightVariant ? '#1F2937' : '#FFFFFF';
         const defaultColor = notificationTypeColors[type] || notificationTypeColors.info;
         const showIcon = settings.notificationShowIcon !== false;
 
@@ -533,10 +609,12 @@ export function ComponentLabFeedbackAdvancedControls({ selectedComponent, settin
                 <AccordionGroup title="Appearance" defaultOpen>
                     <SelectControl
                         label="Variant"
-                        value={settings.notificationVariant || 'default'}
+                        value={variant}
                         onChange={(value) => updateSetting('notificationVariant', value)}
                         options={notificationVariantOptions}
                     />
+                    {variant === '3d' && <NotificationThreeDControls settings={settings} updateSetting={updateSetting} />}
+                    {variant === 'gradient' && <NotificationGradientControls settings={settings} updateSetting={updateSetting} />}
                     <ColorPickerControl
                         label="Accent color"
                         value={settings.notificationColor || defaultColor}
@@ -561,9 +639,9 @@ export function ComponentLabFeedbackAdvancedControls({ selectedComponent, settin
                     <div className="grid grid-cols-2 gap-3">
                         <ColorPickerControl
                             label="Text color"
-                            value={settings.notificationTextColor || (settings.notificationVariant === 'filled' ? '#FFFFFF' : '#1F2937')}
+                            value={settings.notificationTextColor || defaultTextColor}
                             onChange={(value) => updateSetting('notificationTextColor', value)}
-                            fallback={settings.notificationVariant === 'filled' ? '#FFFFFF' : '#1F2937'}
+                            fallback={defaultTextColor}
                         />
                         <ColorPickerControl
                             label="Fuse color"
@@ -772,7 +850,7 @@ export function ComponentLabFeedbackAdvancedControls({ selectedComponent, settin
                     onChange={(value) => updateSetting('skeletonAnimate', value)}
                 />
                 <SelectControl
-                    label="Variant"
+                    label="Animation"
                     value={animation}
                     onChange={(value) => updateSetting('skeletonAnimation', value)}
                     options={skeletonAnimationOptions}

@@ -5,6 +5,7 @@ import Search from "@/components/gabungan/inputs/Search";
 import HybridDropdown from "@/components/gabungan/inputs/HybridDropdown";
 import Checkbox from "@/components/gabungan/inputs/Checkbox";
 import Slider from "@/components/gabungan/inputs/Slider";
+import { STANDARD_VARIANTS, normalizeVariantName, normalizeThreeDSides } from "@/components/gabungan/theme/Style";
 
 function toOptionalNumber(value) {
     if (value === "" || value === null || value === undefined) return undefined;
@@ -50,11 +51,16 @@ function getInputAppearanceProps(settings) {
         : isHex
             ? rawColor.trim()
             : "auto";
-    const variant = settings.inputVariant === "auto"
-        ? "default"
-        : (settings.inputVariant || "default");
+    const normalized = normalizeVariantName(settings.inputVariant || "default", "default");
+    const variant = normalized === "auto" ? "default" : normalized;
 
-    return { variant, color };
+    return {
+        variant,
+        color,
+        gradientDirection: settings.inputGradientDirection || "br",
+        threeDSides: normalizeThreeDSides(settings.inputThreeDSides),
+        threeDDepth: Number(settings.inputThreeDDepth ?? 4) || 4,
+    };
 }
 
 function getOtpVariantStyle(variant, color) {
@@ -175,10 +181,7 @@ function SmsCodePreview({ settings, updateSetting }) {
 
 
 const SEARCH_PREVIEW_TYPES = ["pill", "attached", "divider", "leading", "minimal"];
-const SEARCH_PREVIEW_VARIANTS = [
-    "auto", "default", "filled", "flat", "soft", "outlined",
-    "gradient", "3d", "duotone", "holographic", "glass", "unstyled",
-];
+const SEARCH_PREVIEW_VARIANTS = [...STANDARD_VARIANTS, "flat", "ghost", "theme"];
 const SEARCH_PREVIEW_LEGACY_TYPE_MAP = {
     pill: "pill",
     attached: "attached",
@@ -200,7 +203,7 @@ function SearchComponentPreview({ settings, previewSearch, setPreviewSearch }) {
         || SEARCH_PREVIEW_LEGACY_TYPE_MAP[settings.searchVariant]
         || "pill";
     const searchVariant = SEARCH_PREVIEW_VARIANTS.includes(settings.searchVariant)
-        ? settings.searchVariant
+        ? normalizeVariantName(settings.searchVariant, "auto")
         : "auto";
     const storedColor = settings.searchColor || "auto";
     const legacySearchColors = {
@@ -220,6 +223,9 @@ function SearchComponentPreview({ settings, previewSearch, setPreviewSearch }) {
             <Search
                 type={SEARCH_PREVIEW_TYPES.includes(searchType) ? searchType : "pill"}
                 variant={searchVariant}
+                gradientDirection={settings.searchGradientDirection || "br"}
+                threeDSides={normalizeThreeDSides(settings.searchThreeDSides)}
+                threeDDepth={Number(settings.searchThreeDDepth ?? 4) || 4}
                 color={color}
                 value={value}
                 onChange={setValue}
@@ -281,7 +287,10 @@ function HybridDropdownPreview({ settings, updateSetting }) {
                 selectedColor={settings.hybridAccentColor || "#D0021B"}
                 closeOnSelect={multiple ? false : (settings.hybridCloseOnSelect ?? true)}
                 align="auto"
-                variant={settings.hybridVariant || "auto"}
+                variant={normalizeVariantName(settings.hybridVariant || "auto", "auto")}
+                gradientDirection={settings.hybridGradientDirection || "br"}
+                threeDSides={normalizeThreeDSides(settings.hybridThreeDSides)}
+                threeDDepth={Number(settings.hybridThreeDDepth ?? 4) || 4}
                 radius={Number(settings.hybridRadius ?? 10)}
                 size={Number(settings.hybridSize ?? 40)}
                 multiple={multiple}
@@ -324,7 +333,10 @@ function CheckboxComponentPreview({ settings, updateSetting }) {
                 error={settings.checkboxErrorEnabled ? (settings.checkboxErrorMessage || "Please select this option") : undefined}
                 size={Number(settings.checkboxSize ?? 18)}
                 radius={Number(settings.checkboxRadius ?? 4)}
-                variant={settings.checkboxVariant || "auto"}
+                variant={normalizeVariantName(settings.checkboxVariant || "auto", "auto")}
+                gradientDirection={settings.checkboxGradientDirection || "br"}
+                threeDSides={normalizeThreeDSides(settings.checkboxThreeDSides)}
+                threeDDepth={Number(settings.checkboxThreeDDepth ?? 4) || 4}
                 color={color}
             />
         </div>
@@ -343,10 +355,10 @@ function SliderComponentPreview({ settings, updateSetting }) {
         Math.min(max, Math.max(min, Number(rangeValue[1] ?? max))),
     ].sort((a, b) => a - b);
     const sliderType = settings.sliderType || "basic";
-    const sliderVariant = settings.sliderVariant || "auto";
+    const sliderVariant = normalizeVariantName(settings.sliderVariant || "auto", "auto");
     const color = settings.sliderColor === "custom"
         ? (settings.sliderCustomColor || "#2563EB")
-        : "auto";
+        : (settings.sliderColor || "auto");
 
     return (
         <div className="w-full max-w-2xl px-3 py-6 sm:px-6">
@@ -369,6 +381,9 @@ function SliderComponentPreview({ settings, updateSetting }) {
                 radius={Number(settings.sliderRadius ?? 999)}
                 markStep={Number(settings.sliderMarkStep ?? 5)}
                 variant={sliderVariant}
+                gradientDirection={settings.sliderGradientDirection || "br"}
+                threeDSides={normalizeThreeDSides(settings.sliderThreeDSides)}
+                threeDDepth={Number(settings.sliderThreeDDepth ?? 4) || 4}
                 color={color}
                 showValue={settings.sliderShowValue ?? true}
                 showMinMax={settings.sliderShowMinMax ?? true}

@@ -174,9 +174,21 @@ const MENU_DEFAULTS = {
     menuCardHeight: 168,
 };
 
+const SCROLLDOWN_DEFAULTS = {
+    scrollDownThreshold: 24,
+    scrollDownHeight: 420,
+    scrollDownShowNavbar: true,
+    scrollDownShowFloatingNavbar: true,
+    scrollDownShowFooter: true,
+    scrollDownNavbarTitle: "Portfolio Workspace",
+    scrollDownFloatingLabel: "Quick Jump · Scroll Active",
+    scrollDownItemCount: 6,
+};
+
 const createComponentLabSettings = () => ({
     ...MODAL_DEFAULTS,
     ...MENU_DEFAULTS,
+    ...SCROLLDOWN_DEFAULTS,
     ...createDefaultSettings(),
     ...TOOLBAR_DEFAULTS,
     ...MAP_DEFAULTS,
@@ -189,10 +201,10 @@ function isSameSettingValue(a, b) {
     return a === b;
 }
 
-const REMOVED_COMPONENTS = new Set(["AppShell"]);
+const REMOVED_COMPONENTS = new Set(["AppShell", "AppShale"]);
 const LOCAL_DASAR_COMPONENTS = ["Modal"];
 const LOCAL_DATA_COMPONENTS = ["Toolbar", "Map"];
-const LOCAL_LAYOUT_COMPONENTS = ["Menu"];
+const LOCAL_LAYOUT_COMPONENTS = ["Menu", "ScrollDown"];
 const LOCAL_COMPONENT_NAMES = [...LOCAL_DASAR_COMPONENTS, ...LOCAL_DATA_COMPONENTS, ...LOCAL_LAYOUT_COMPONENTS];
 
 const resolvedLayoutCategoryTitle =
@@ -248,6 +260,12 @@ const localComponentInfo = {
         name: "Menu",
         category: resolvedLayoutCategoryTitle,
         description: "Navigasi interaktif ReactBit (GooeyNav, PillNav, CardNav) dengan bingkai permukaan CustomCard dan ukuran numerik.",
+    },
+    ScrollDown: {
+        ...(allComponents.find((item) => item.name === "ScrollDown") ?? {}),
+        name: "ScrollDown",
+        category: resolvedLayoutCategoryTitle,
+        description: "Wrapper viewport yang memisahkan area scroll konten di bawah navbar dengan floating nav dan footer di dasar dokumen.",
     },
 };
 
@@ -486,6 +504,7 @@ function ComponentLab({ showcasePath = "/components/showcase" }) {
             Sidebar: ["sidebar"],
             Navbar: ["navbar"],
             Menu: ["menu"],
+            ScrollDown: ["scrollDown"],
             Breadcrumb: ["breadcrumb"],
             Burger: ["burger"],
         };
@@ -523,7 +542,7 @@ function ComponentLab({ showcasePath = "/components/showcase" }) {
                 "pivotGrandTotalLabel", "pivotFooterText", "pivotDefaultExpanded", "pivotShowExpandControls",
                 "pivotStickyHeader", "pivotShowGrandTotal", "pivotShowFooter",
             ],
-            Filter: ["filterVariant", "filterColor", "filterSize", "filterRadius", "filterTriggerLabel", "filterShowIcon", "filterTriggerIcon", "filterResetLabel", "filterClearAllLabel", "filterActiveSuffix"],
+            Filter: ["filterVariant", "filterGradientDirection", "filterThreeDSides", "filterThreeDDepth", "filterThreeDBevel", "filterColor", "filterSize", "filterRadius", "filterTriggerLabel", "filterShowIcon", "filterTriggerIcon", "filterResetLabel", "filterClearAllLabel", "filterActiveSuffix"],
             Pagination: ["paginationRadius", "paginationBorderColor", "paginationBackgroundColor", "paginationTextColor", "paginationHoverColor", "paginationActiveColor", "paginationActiveTextColor"],
             Chart: ["chartShowLegend", "chartShowTooltip", "chartShowXAxis", "chartShowYAxis", "chartShowGrid", "chartXAxisLabel", "chartYAxisLabel", "chartGridColor", "chartTextColor", "chartColor1", "chartColor2", "chartColor3", "chartColor4", "chartColor5", "chartColor6", "chartCurveType", "chartWithDots", "chartAreaType", "chartBarMode", "chartBarType", "chartBarGroup1Type", "chartBarGroup2Type", "chartBarOrientation", "chartDonutSize", "chartDonutThickness", "chartPieSize", "chartShowLabels", "chartShowLabelsLine", "chartLabelsPosition", "chartLabelsType", "chartCompositeSeries1Type", "chartCompositeSeries2Type", "chartCompositeSeries3Type", "chartScatterTitle", "chartScatterDescription", "chartScatterXAxisLabel", "chartScatterYAxisLabel", "chartScatterSeries1Symbol", "chartScatterSeries2Symbol"],
             Toolbar: ["toolbarShowSort", "toolbarShowExport", "toolbarShowReset", "toolbarShowZoom", "toolbarShowFullscreen", "toolbarShowSelectionActions", "toolbarShowColumnManager", "toolbarShowMoreOptions", "toolbarSelectedCount", "toolbarSortOrder", "toolbarZoomLevel"],
@@ -547,6 +566,7 @@ function ComponentLab({ showcasePath = "/components/showcase" }) {
             Sidebar: ["sidebarRailWidth", "sidebarToggleOutside", "sidebarSingleIconOnly", "sidebarWithBurger", "sidebarBurgerOpened", "sidebarColor", "sidebarCompact", "sidebarWithBorder"],
             Navbar: ["navbarBrandName", "navbarTagline", "navbarLogoSrc", "navbarActiveItem", "navbarMenuAlign", "navbarItemGap", "navbarFontSize", "navbarIconSize", "navbarVariant", "navbarColor", "navbarRadius", "navbarEffect", "navbarWithBorder", "navbarContainer", "navbarContainerSize", "navbarCtaLabel", "navbarCtaVariant", "navbarCtaSize", "navbarCtaRadius"],
             Menu: ["menuAnimationTime", "menuParticleCount", "menuTimeVariance", "menuSpread", "menuGooeyness", "menuWobble", "menuPillHoverEffect", "menuPillIndicator", "menuPillItemStyle", "menuPillBounce", "menuPillStretch", "menuCardDisplayMode", "menuCardTriggerStyle", "menuCardMenuText", "menuCardOpenOn", "menuCardEffect", "menuCardStagger", "menuCardBounce", "menuCardSpeed", "menuCardHeight", "menuTheme", "menuSurfaceColor", "menuEffect", "menuLayer", "menuRadius", "menuIndicatorRadius"],
+            ScrollDown: ["scrollDownNavbarTitle", "scrollDownFloatingLabel"],
             Breadcrumb: ["breadcrumbLevels", "breadcrumbCurrentLabel", "breadcrumbColor", "breadcrumbActiveColor", "breadcrumbVariant", "breadcrumbSurfaceColor", "breadcrumbPaddingX", "breadcrumbPaddingY", "breadcrumbRadius"],
             Burger: ["burgerTransitionDuration", "burgerDisabled", "burgerVariant", "burgerVariantColor", "burgerBoxSize", "burgerRadius"],
         };

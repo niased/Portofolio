@@ -11,6 +11,8 @@ import {
     getColorHex,
     getVariantColorStyle,
     getStyleColorValue,
+    normalizeThreeDSides,
+    getThreeDClasses,
 } from '../theme/Style';
 
 export const CARD_VARIANTS = [
@@ -278,6 +280,9 @@ export function getCardLogic({
     variant = 'auto',
     color = 'auto',
     gradientDirection = 'b',
+    threeDSides,
+    threeDDepth = 4,
+    threeDBevel = false,
     shape = 'default',
     radius,
     borderEnabled,
@@ -434,9 +439,33 @@ export function getCardLogic({
             borderStyle: 'solid',
         };
         contentStyle = { color: textColor };
+    } else if (safeVariant === '3d') {
+        const sides = normalizeThreeDSides(threeDSides);
+        const depth = Number(threeDDepth ?? 4) || 4;
+        const effectiveThreeDColor = isNeutralDefaultColor ? '#1e293b' : (isAutoColor ? 'auto' : resolvedColor);
+        const { className: threeDClass } = getThreeDClasses(
+            isNeutralDefaultColor ? 'default' : (isAutoColor ? 'auto' : normalizedColor),
+            sides,
+            depth,
+            threeDBevel
+        );
+        const generatedThreeDStyle = getVariantColorStyle({
+            variant: '3d',
+            color: effectiveThreeDColor,
+            threeDSides: sides,
+            threeDDepth: depth,
+            threeDBevel,
+        });
+        const textColor = isAutoColor
+            ? 'var(--primary-foreground)'
+            : getReadableTextColor(effectiveThreeDColor);
+        surfaceClassName = threeDClass;
+        variantSurfaceStyle = {
+            ...generatedThreeDStyle,
+        };
+        contentStyle = { color: textColor };
     } else {
         const shadowMap = {
-            '3d': 'shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.25),0_6px_14px_rgba(0,0,0,0.2)]',
             duotone: 'shadow-lg',
             gradient: 'border-0 shadow-md',
             holographic: 'shadow-lg',

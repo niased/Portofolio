@@ -564,6 +564,10 @@ const Section = React.forwardRef(function Section(
         align = 'stretch',
         background,
         variant,
+        gradientDirection = 'br',
+        threeDSides = ['bottom'],
+        threeDDepth = 4,
+        threeDBevel = false,
         color = 'auto',
         bg,
         bgProps,
@@ -713,6 +717,10 @@ const Section = React.forwardRef(function Section(
             const generatedVariantStyle = getVariantColorStyle({
                 variant: effectiveVariant,
                 color: resolvedColor,
+                gradientDirection,
+                threeDSides,
+                threeDDepth,
+                threeDBevel,
             });
 
             if (isAutoColor && isSolidSurface && ['filled', 'flat'].includes(effectiveVariant)) {

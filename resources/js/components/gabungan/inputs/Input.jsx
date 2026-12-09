@@ -4,7 +4,7 @@ import {
     Textarea as MantineTextarea,
 } from '@mantine/core';
 import { cn } from '@/lib/utils';
-import { getStyleColorValue } from '../theme/Style';
+import { getStyleColorValue, normalizeVariantName, normalizeThreeDSides } from '../theme/Style';
 
 const BASE_CLASS_NAMES = {
     root: 'w-full',
@@ -17,10 +17,7 @@ const BASE_CLASS_NAMES = {
     error: 'mt-1 text-xs',
 };
 
-const INPUT_VARIANTS = [
-    'default', 'filled', 'flat', 'soft', 'outlined',
-    'gradient', '3d', 'duotone', 'holographic', 'glass', 'unstyled',
-];
+
 
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -47,7 +44,32 @@ function getReadableTextColor(hexColor) {
 
 // Mirrors HybridDropdown's variant treatment. Auto uses --primary and follows
 // the active theme; custom HEX colors stay fixed in both light and dark themes.
-function getInputVariantStyle(variant, color, filledColor) {
+const INPUT_GRADIENT_DIRECTIONS = {
+    r: 'to right',
+    l: 'to left',
+    t: 'to top',
+    b: 'to bottom',
+    tr: 'to top right',
+    tl: 'to top left',
+    br: 'to bottom right',
+    bl: 'to bottom left',
+};
+
+function getInputVariantStyle(variant, color, filledColor, {
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+} = {}) {
+    const dir = INPUT_GRADIENT_DIRECTIONS[gradientDirection] || INPUT_GRADIENT_DIRECTIONS.br;
+    const sides = normalizeThreeDSides(threeDSides);
+    const sideSet = new Set(sides);
+    const depth = Math.max(1, Math.min(12, Number(threeDDepth) || 4));
+    const lipX = (sideSet.has('right') ? depth : 0) - (sideSet.has('left') ? depth : 0);
+    const lipY = (sideSet.has('bottom') ? depth : 0) - (sideSet.has('top') ? depth : 0);
+    const lipShadow = (lipX !== 0 || lipY !== 0)
+        ? `${lipX}px ${lipY}px 0px 0px color-mix(in srgb, ${color} 42%, transparent)`
+        : 'none';
+
     switch (variant) {
         case 'filled':
             return filledColor
@@ -88,7 +110,7 @@ function getInputVariantStyle(variant, color, filledColor) {
         case 'gradient':
             return {
                 backgroundColor: 'var(--background)',
-                backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 12%, var(--background)), var(--background))`,
+                backgroundImage: `linear-gradient(${dir}, color-mix(in srgb, ${color} 16%, var(--background)), var(--background))`,
                 borderColor: `color-mix(in srgb, ${color} 38%, var(--border))`,
                 color: 'var(--foreground)',
             };
@@ -97,7 +119,7 @@ function getInputVariantStyle(variant, color, filledColor) {
                 backgroundColor: `color-mix(in srgb, ${color} 8%, var(--background))`,
                 backgroundImage: 'none',
                 borderColor: `color-mix(in srgb, ${color} 42%, var(--border))`,
-                boxShadow: `0 2px 0 color-mix(in srgb, ${color} 36%, transparent)`,
+                boxShadow: lipShadow,
                 color: 'var(--foreground)',
             };
         case 'duotone':
@@ -134,9 +156,9 @@ function getInputVariantStyle(variant, color, filledColor) {
     }
 }
 
-function resolveInputAppearance(variant, color, filledColor) {
-    const normalizedVariant = String(variant ?? 'default').toLowerCase();
-    const safeVariant = INPUT_VARIANTS.includes(normalizedVariant) ? normalizedVariant : 'default';
+function resolveInputAppearance(variant, color, filledColor, extra = {}) {
+    const normalized = normalizeVariantName(variant, 'default');
+    const safeVariant = normalized === 'auto' ? 'default' : normalized;
     const rawColor = color ?? 'auto';
     const isAutoColor = ['auto', 'theme'].includes(String(rawColor).trim().toLowerCase());
     const customHex = normalizeHexColor(rawColor);
@@ -145,7 +167,7 @@ function resolveInputAppearance(variant, color, filledColor) {
         : getStyleColorValue(customHex || rawColor, 'blue');
 
     const normalizedFilledColor = normalizeHexColor(filledColor);
-    const surfaceStyle = getInputVariantStyle(safeVariant, resolvedColor, normalizedFilledColor);
+    const surfaceStyle = getInputVariantStyle(safeVariant, resolvedColor, normalizedFilledColor, extra);
 
     return { safeVariant, resolvedColor, surfaceStyle };
 }
@@ -196,6 +218,9 @@ export const Input = forwardRef(function Input({
     variant = 'default',
     color = 'auto',
     filledColor,
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
     size = 'md',
     radius = 'md',
     fullWidth = true,
@@ -217,7 +242,7 @@ export const Input = forwardRef(function Input({
 }, ref) {
     const resolvedError = error || undefined;
     const resolvedDescription = description ?? helperText;
-    const { safeVariant, resolvedColor, surfaceStyle } = resolveInputAppearance(variant, color, filledColor);
+    const { safeVariant, resolvedColor, surfaceStyle } = resolveInputAppearance(variant, color, filledColor, { gradientDirection, threeDSides, threeDDepth });
     const mantineVariant = safeVariant === 'unstyled' ? 'unstyled' : 'default';
     const mergedClassNames = mergeClassNames({
         classNames,
@@ -289,6 +314,9 @@ export const Textarea = forwardRef(function Textarea({
     variant = 'default',
     color = 'auto',
     filledColor,
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
     size = 'md',
     radius = 'md',
     minRows = 1,
@@ -310,7 +338,7 @@ export const Textarea = forwardRef(function Textarea({
     const textareaRef = useRef(null);
     const safeMinRows = Math.max(1, Number(minRows) || 1);
     const safeMaxRows = Math.max(safeMinRows, Number(maxRows) || 5);
-    const { safeVariant, resolvedColor, surfaceStyle } = resolveInputAppearance(variant, color, filledColor);
+    const { safeVariant, resolvedColor, surfaceStyle } = resolveInputAppearance(variant, color, filledColor, { gradientDirection, threeDSides, threeDDepth });
     const mantineVariant = safeVariant === 'unstyled' ? 'unstyled' : 'default';
 
     const mergedClassNames = mergeClassNames({

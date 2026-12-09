@@ -5,8 +5,11 @@ import Input, { Textarea } from "@/components/gabungan/inputs/Input";
 import Checkbox from "@/components/gabungan/inputs/Checkbox";
 import Slider from "@/components/gabungan/inputs/Slider";
 import { ColorPickerControl as UniversalColorPickerControl } from "@/components/gabungan/theme/ColorPicker";
+import { normalizeThreeDSides } from "@/components/gabungan/theme/Style";
 import {
     autoOrHexColorModeOptions,
+    threeDSideOptions,
+    gradientDirectionOptions,
     effectOptions,
     borderStyleOptions,
     frameStyleOptions,
@@ -59,19 +62,18 @@ export function TextareaControl({ label, value, onChange, placeholder, rows = 3,
     );
 }
 
-export function NumberControl({ label, value, onChange, min, max, step = 1, suffix = "", ...props }) {
+export function NumberControl({ label, value, onChange, min = 0, max = 100, step = 1, suffix = "", disabled = false }) {
     return (
-        <label className="block min-w-0 space-y-1.5">
-            <span className="flex items-center justify-between gap-3 text-xs font-medium text-neutral-600 dark:text-neutral-400">
-                <span>{label}</span>
-                {suffix && <span className="text-neutral-400">{suffix}</span>}
-            </span>
-            <Input
-                type="number" value={value ?? ""} min={min} max={max} step={step}
-                onChange={(e) => { const raw = e.currentTarget.value; onChange(raw === "" ? "" : Number(raw)); }}
-                size="sm" radius={8} variant="auto" className="w-full" {...props}
-            />
-        </label>
+        <RangeControl
+            label={label}
+            value={Number(value ?? min)}
+            onChange={onChange}
+            min={min}
+            max={max}
+            step={step}
+            suffix={suffix}
+            disabled={disabled}
+        />
     );
 }
 
@@ -146,6 +148,66 @@ export function AutoOrHexColorControl({ label = "Color", pickerLabel = "Custom H
     }
 
     return <SelectControl label={label} value="auto" onChange={handleModeChange} options={autoOrHexColorModeOptions} />;
+}
+
+export function GradientSettingsControls({ prefix, settings, updateSetting }) {
+    const directionKey = `${prefix}GradientDirection`;
+    return (
+        <SelectControl
+            label="Gradient direction"
+            value={settings[directionKey] || "br"}
+            onChange={(v) => updateSetting(directionKey, v)}
+            options={gradientDirectionOptions}
+        />
+    );
+}
+
+export function ThreeDSettingsControls({ prefix, settings, updateSetting }) {
+    const sidesKey = `${prefix}ThreeDSides`;
+    const depthKey = `${prefix}ThreeDDepth`;
+    const selectedSides = normalizeThreeDSides(settings[sidesKey]);
+
+    const toggleSide = (side, checked) => {
+        const next = checked
+            ? Array.from(new Set([...selectedSides, side]))
+            : selectedSides.filter((item) => item !== side);
+        updateSetting(sidesKey, next.length > 0 ? next : ["bottom"]);
+    };
+
+    return (
+        <div className="col-span-full space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-neutral-600 dark:text-neutral-400">3D extrusion side</span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {threeDSideOptions.map((option) => {
+                        const checked = selectedSides.includes(option.value);
+                        return (
+                            <Checkbox
+                                key={option.value}
+                                label={option.label}
+                                checked={checked}
+                                onChange={(e) => toggleSide(option.value, e.currentTarget.checked)}
+                                size={14}
+                                radius={4}
+                                variant="auto"
+                                className="min-w-0 max-w-full"
+                                labelClassName="!text-xs !font-medium !text-neutral-700 dark:!text-neutral-200"
+                            />
+                        );
+                    })}
+                </div>
+            </div>
+            <RangeControl
+                label="3D depth"
+                value={Number(settings[depthKey] ?? 4)}
+                onChange={(v) => updateSetting(depthKey, v)}
+                min={1}
+                max={12}
+                step={1}
+                suffix="px"
+            />
+        </div>
+    );
 }
 
 /* -------------------------------------------------------------------------- */

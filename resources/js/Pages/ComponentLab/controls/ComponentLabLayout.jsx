@@ -29,6 +29,26 @@ const layoutVariantOptions = [
     { value: 'image', label: 'Image' },
 ];
 
+const gradientDirectionOptions = [
+    { value: 'r', label: 'Right (→)' },
+    { value: 'l', label: 'Left (←)' },
+    { value: 't', label: 'Top (↑)' },
+    { value: 'b', label: 'Bottom (↓)' },
+    { value: 'tr', label: 'Top right (↗)' },
+    { value: 'tl', label: 'Top left (↖)' },
+    { value: 'br', label: 'Bottom right (↘)' },
+    { value: 'bl', label: 'Bottom left (↙)' },
+];
+
+const threeDSidesOptions = [
+    { value: 'bottom', label: 'Bottom' },
+    { value: 'top', label: 'Top' },
+    { value: 'left', label: 'Left' },
+    { value: 'right', label: 'Right' },
+    { value: 'bottom-right', label: 'Bottom + Right' },
+    { value: 'bottom-left', label: 'Bottom + Left' },
+];
+
 const layoutImagePositionOptions = [
     { value: 'center', label: 'Center' },
     { value: 'top', label: 'Top' },
@@ -331,6 +351,60 @@ export function ComponentLabLayoutBasicControls({ selectedComponent, settings, u
         );
     }
 
+    if (selectedComponent === 'ScrollDown') {
+        return (
+            <div className="col-span-full space-y-4">
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <RangeControl
+                        label="Scroll threshold"
+                        value={Number(settings.scrollDownThreshold ?? 24)}
+                        onChange={(value) => updateSetting('scrollDownThreshold', value)}
+                        min={0}
+                        max={160}
+                        step={4}
+                        suffix="px"
+                    />
+                    <RangeControl
+                        label="Viewport height"
+                        value={Number(settings.scrollDownHeight ?? 420)}
+                        onChange={(value) => updateSetting('scrollDownHeight', value)}
+                        min={280}
+                        max={640}
+                        step={20}
+                        suffix="px"
+                    />
+                    <RangeControl
+                        label="Sample blocks"
+                        value={Number(settings.scrollDownItemCount ?? 6)}
+                        onChange={(value) => updateSetting('scrollDownItemCount', value)}
+                        min={2}
+                        max={12}
+                        step={1}
+                        suffix=""
+                    />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-200/70 pt-3.5 dark:border-white/10">
+                    <ToggleControl
+                        label="Top navbar slot"
+                        checked={settings.scrollDownShowNavbar !== false}
+                        onChange={(value) => updateSetting('scrollDownShowNavbar', value)}
+                    />
+                    <ToggleControl
+                        label="Sticky floating navbar"
+                        checked={settings.scrollDownShowFloatingNavbar !== false}
+                        onChange={(value) => updateSetting('scrollDownShowFloatingNavbar', value)}
+                    />
+                    <ToggleControl
+                        label="Bottom footer slot"
+                        checked={settings.scrollDownShowFooter !== false}
+                        onChange={(value) => updateSetting('scrollDownShowFooter', value)}
+                    />
+                </div>
+            </div>
+        );
+    }
+
     return (
         <ComponentLabNavigationBasicControls
             selectedComponent={selectedComponent}
@@ -349,7 +423,8 @@ export function ComponentLabLayoutAdvancedControls({ selectedComponent, settings
         const useSection = settings.layoutUseSection !== false;
         const useContainer = !useSection || settings.layoutUseContainer !== false;
         const isFluid = Boolean(settings.layoutContainerFluid);
-        const isImageVariant = (settings.layoutVariant || 'default') === 'image';
+        const activeLayoutVariant = settings.layoutVariant || 'default';
+        const isImageVariant = activeLayoutVariant === 'image';
 
         return (
             <>
@@ -357,10 +432,44 @@ export function ComponentLabLayoutAdvancedControls({ selectedComponent, settings
                     <AccordionGroup title="Section Surface & Style" defaultOpen>
                         <SelectControl
                             label="Variant"
-                            value={settings.layoutVariant || 'default'}
+                            value={activeLayoutVariant}
                             onChange={(value) => updateSetting('layoutVariant', value)}
                             options={layoutVariantOptions}
                         />
+                        {(activeLayoutVariant === 'gradient' || activeLayoutVariant === 'duotone') && (
+                            <SelectControl
+                                label="Gradient direction"
+                                value={settings.layoutGradientDirection || 'br'}
+                                onChange={(value) => updateSetting('layoutGradientDirection', value)}
+                                options={gradientDirectionOptions}
+                            />
+                        )}
+                        {activeLayoutVariant === '3d' && (
+                            <>
+                                <SelectControl
+                                    label="3D sides"
+                                    value={Array.isArray(settings.layoutThreeDSides) ? settings.layoutThreeDSides.join('-') : (settings.layoutThreeDSides || 'bottom')}
+                                    onChange={(value) => updateSetting('layoutThreeDSides', String(value).split('-'))}
+                                    options={threeDSidesOptions}
+                                />
+                                <RangeControl
+                                    label="3D depth"
+                                    value={Number(settings.layoutThreeDDepth ?? 4)}
+                                    onChange={(value) => updateSetting('layoutThreeDDepth', value)}
+                                    min={1}
+                                    max={12}
+                                    step={1}
+                                    suffix="px"
+                                />
+                                <div className="flex items-center pt-1 sm:col-span-2">
+                                    <ToggleControl
+                                        label="3D top bevel highlight"
+                                        checked={Boolean(settings.layoutThreeDBevel)}
+                                        onChange={(value) => updateSetting('layoutThreeDBevel', value)}
+                                    />
+                                </div>
+                            </>
+                        )}
                         <AutoOrHexColorControl
                             label={isImageVariant ? 'Overlay tint' : 'Color'}
                             pickerLabel={isImageVariant ? 'Overlay HEX color' : 'Custom HEX color'}
@@ -618,6 +727,27 @@ export function ComponentLabLayoutAdvancedControls({ selectedComponent, settings
                     />
                 </AccordionGroup>
             </>
+        );
+    }
+
+    if (selectedComponent === 'ScrollDown') {
+        return (
+            <AccordionGroup title="Navbar & Floating Labels" defaultOpen>
+                <TextControl
+                    label="Top navbar title"
+                    value={settings.scrollDownNavbarTitle ?? 'Portfolio Workspace'}
+                    onChange={(value) => updateSetting('scrollDownNavbarTitle', value)}
+                    placeholder="Portfolio Workspace"
+                    disabled={settings.scrollDownShowNavbar === false}
+                />
+                <TextControl
+                    label="Floating navbar text"
+                    value={settings.scrollDownFloatingLabel ?? 'Quick Jump · Scroll Active'}
+                    onChange={(value) => updateSetting('scrollDownFloatingLabel', value)}
+                    placeholder="Quick Jump · Scroll Active"
+                    disabled={settings.scrollDownShowFloatingNavbar === false}
+                />
+            </AccordionGroup>
         );
     }
 

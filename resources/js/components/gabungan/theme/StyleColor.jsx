@@ -15,6 +15,64 @@ export const COLORS = {
     black: { base: 'bg-black border-black text-white', hover: 'hover:bg-slate-900', active: 'active:bg-slate-800', hex: '#000000' },
 };
 
+// Standardized variant catalog shared across base and combined components.
+// Removes redundant duplicates such as ghost (kept as unstyled) and flat (kept as default).
+export const VARIANT_OPTIONS = [
+    { value: 'auto', label: 'Auto · Theme' },
+    { value: 'default', label: 'Default' },
+    { value: 'filled', label: 'Filled' },
+    { value: 'soft', label: 'Soft' },
+    { value: 'outlined', label: 'Outlined' },
+    { value: 'gradient', label: 'Gradient' },
+    { value: '3d', label: '3D' },
+    { value: 'duotone', label: 'Duotone' },
+    { value: 'holographic', label: 'Holographic' },
+    { value: 'glass', label: 'Glass' },
+    { value: 'unstyled', label: 'Unstyled' },
+];
+
+export const STANDARD_VARIANTS = VARIANT_OPTIONS.map((item) => item.value);
+
+export const THREE_D_SIDES = ['top', 'bottom', 'left', 'right'];
+
+export function normalizeVariantName(variant, fallback = 'default') {
+    if (typeof variant !== 'string' || !variant.trim()) return fallback;
+    const raw = variant.trim().toLowerCase();
+
+    if (raw === 'ghost') return 'unstyled';
+    if (raw === 'flat') return 'default';
+    if (raw === 'theme') return 'auto';
+    if (STANDARD_VARIANTS.includes(raw)) return raw;
+
+    return fallback;
+}
+
+export function normalizeThreeDSides(sides) {
+    const allowed = new Set(THREE_D_SIDES);
+
+    if (Array.isArray(sides)) {
+        const cleaned = sides
+            .map((s) => String(s || '').trim().toLowerCase())
+            .filter((s) => allowed.has(s));
+        return cleaned.length > 0 ? Array.from(new Set(cleaned)) : ['bottom'];
+    }
+
+    if (sides && typeof sides === 'object') {
+        const active = THREE_D_SIDES.filter((side) => Boolean(sides[side]));
+        return active.length > 0 ? active : ['bottom'];
+    }
+
+    if (typeof sides === 'string' && sides.trim()) {
+        const parts = sides
+            .split(/[,\s+|/]+/)
+            .map((s) => s.trim().toLowerCase())
+            .filter((s) => allowed.has(s));
+        if (parts.length > 0) return Array.from(new Set(parts));
+    }
+
+    return ['bottom'];
+}
+
 // Modal color accents. These define accents, not the surface background.
 export const MODAL_COLOR_STYLES = {
     default: { border: 'border-slate-400/30', ring: 'ring-slate-400/10', shadow: 'shadow-slate-500/10', text: 'text-slate-600 dark:text-slate-300', tint: 'bg-slate-500/5' },
@@ -58,15 +116,76 @@ export function getStyleColorValue(color, fallback = 'default') {
     return fallbackValue;
 }
 
+// Solid 3D extrusion lip without outer border or soft blur drop shadow.
+// Custom borders can still be layered explicitly via getBorderStyle / custom border controls.
+function resolveContrastTextColor(inputColor, hex) {
+    const raw = String(inputColor || '').trim().toLowerCase();
+    if (raw === 'white') return '#0F172A';
+    if (raw === 'auto' || raw === 'theme' || /^var\(--primary/i.test(raw)) {
+        return 'var(--primary-foreground, #FFFFFF)';
+    }
+    const clean = String(hex || '').replace('#', '').trim();
+    const expanded = /^[0-9a-fA-F]{3}$/.test(clean)
+        ? clean.split('').map((c) => c + c).join('')
+        : clean;
+    if (/^[0-9a-fA-F]{6}$/.test(expanded)) {
+        const num = parseInt(expanded, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return luminance > 0.65 ? '#0F172A' : '#FFFFFF';
+    }
+    return '#FFFFFF';
+}
+
+function buildThreeDStyle(hex, {
+    sides = ['bottom'],
+    depth = 4,
+    bevel = false,
+    inputColor = '',
+} = {}) {
+    const normalizedSides = normalizeThreeDSides(sides);
+    const sideSet = new Set(normalizedSides);
+    const safeDepth = Math.max(1, Math.min(16, Number(depth) || 4));
+
+    const highlight = `color-mix(in srgb, ${hex} 26%, white)`;
+    const lip = `color-mix(in srgb, ${hex} 68%, black)`;
+
+    const shadows = [];
+    const offsetX = (sideSet.has('right') ? safeDepth : 0) - (sideSet.has('left') ? safeDepth : 0);
+    const offsetY = (sideSet.has('bottom') ? safeDepth : 0) - (sideSet.has('top') ? safeDepth : 0);
+
+    if (offsetX !== 0 || offsetY !== 0) {
+        shadows.push(`${offsetX}px ${offsetY}px 0px 0px ${lip}`);
+    }
+
+    if (bevel) {
+        shadows.push(`inset 0 1px 0 0 ${hexToRgba(highlight, 0.55)}`);
+    }
+
+    return {
+        backgroundColor: hex,
+        backgroundImage: 'none',
+        borderColor: 'transparent',
+        boxShadow: shadows.length > 0 ? shadows.join(', ') : 'none',
+        color: resolveContrastTextColor(inputColor, hex),
+    };
+}
+
 // Builds reusable inline styles for variants that need a custom HEX color.
 // Named palette colors keep using the existing Tailwind classes unchanged.
 export function getVariantColorStyle({
     variant = 'default',
     color = 'default',
     gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
 } = {}) {
     if (typeof color !== 'string' || !color.trim()) return {};
 
+    const normalizedVariant = normalizeVariantName(variant, 'default');
     const inputColor = color.trim();
     const hexMatch = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(inputColor);
     const paletteHex = COLORS[inputColor]?.hex;
@@ -78,6 +197,7 @@ export function getVariantColorStyle({
 
     const hex = hexMatch ? inputColor : (paletteHex || themeValue || (supportedCssColor ? inputColor : null));
     if (!hex) return {};
+
     const directions = {
         r: 'to right',
         l: 'to left',
@@ -92,45 +212,54 @@ export function getVariantColorStyle({
     const light = `color-mix(in srgb, ${hex} 42%, white)`;
     const lighter = `color-mix(in srgb, ${hex} 24%, white)`;
     const dark = `color-mix(in srgb, ${hex} 68%, black)`;
-    const darker = `color-mix(in srgb, ${hex} 78%, black)`;
 
-    if (variant === 'gradient') {
+    if (normalizedVariant === 'gradient') {
         return {
             backgroundColor: hex,
             backgroundImage: `linear-gradient(${direction}, ${lighter}, ${hex} 52%, ${dark})`,
+            backgroundOrigin: 'border-box',
+            backgroundClip: 'border-box',
             borderColor: 'transparent',
+            borderWidth: 0,
             color: '#FFFFFF',
         };
     }
 
-    if (variant === '3d') {
+    if (normalizedVariant === '3d') {
         return {
-            backgroundColor: hex,
-            backgroundImage: `linear-gradient(to bottom, ${light}, ${hex} 48%, ${darker})`,
-            borderColor: light,
-            color: '#FFFFFF',
+            ...buildThreeDStyle(hex, {
+                sides: threeDSides,
+                depth: threeDDepth,
+                bevel: threeDBevel,
+                inputColor,
+            }),
+            borderWidth: 0,
         };
     }
 
-    if (variant === 'duotone') {
+    if (normalizedVariant === 'duotone') {
         return {
             backgroundColor: hex,
             backgroundImage: `linear-gradient(135deg, ${lighter}, ${hex} 48%, ${dark})`,
+            backgroundOrigin: 'border-box',
+            backgroundClip: 'border-box',
             borderColor: 'rgb(255 255 255 / 20%)',
             color: '#FFFFFF',
         };
     }
 
-    if (variant === 'holographic') {
+    if (normalizedVariant === 'holographic') {
         return {
             backgroundColor: hex,
             backgroundImage: `linear-gradient(120deg, ${light}, ${hex} 42%, color-mix(in srgb, ${hex} 52%, #A855F7) 72%, color-mix(in srgb, ${hex} 55%, #06B6D4))`,
+            backgroundOrigin: 'border-box',
+            backgroundClip: 'border-box',
             borderColor: 'rgb(255 255 255 / 30%)',
             color: '#FFFFFF',
         };
     }
 
-    if (variant === 'glass') {
+    if (normalizedVariant === 'glass') {
         return {
             backgroundColor: `color-mix(in srgb, ${hex} 12%, transparent)`,
             backgroundImage: 'none',
@@ -139,7 +268,7 @@ export function getVariantColorStyle({
         };
     }
 
-    if (variant === 'filled' || variant === 'flat') {
+    if (normalizedVariant === 'filled' || normalizedVariant === 'default') {
         return {
             backgroundColor: hex,
             borderColor: hex,
@@ -147,7 +276,7 @@ export function getVariantColorStyle({
         };
     }
 
-    if (variant === 'soft') {
+    if (normalizedVariant === 'soft') {
         return {
             backgroundColor: `color-mix(in srgb, ${hex} 10%, transparent)`,
             borderColor: `color-mix(in srgb, ${hex} 24%, transparent)`,
@@ -155,12 +284,21 @@ export function getVariantColorStyle({
         };
     }
 
-    if (variant === 'outlined') {
+    if (normalizedVariant === 'outlined') {
         return {
             backgroundColor: 'transparent',
             backgroundImage: 'none',
             borderColor: hex,
             color: hex,
+        };
+    }
+
+    if (normalizedVariant === 'unstyled') {
+        return {
+            backgroundColor: 'transparent',
+            backgroundImage: 'none',
+            borderColor: 'transparent',
+            boxShadow: 'none',
         };
     }
 

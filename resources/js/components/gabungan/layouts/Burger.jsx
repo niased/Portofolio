@@ -41,6 +41,10 @@ export default function Burger({
     transitionDuration = 250,
     withBox = false,
     variant = 'default',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     variantColor = 'auto',
     boxSize = 44,
     radius = 12,
@@ -158,6 +162,10 @@ export default function Burger({
         : getVariantColorStyle({
             variant: effectiveVariant,
             color: resolvedVariantColor,
+            gradientDirection,
+            threeDSides,
+            threeDDepth,
+            threeDBevel,
         });
 
     let containerSurfaceStyle = {};

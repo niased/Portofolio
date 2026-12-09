@@ -1,13 +1,10 @@
 import React, { forwardRef, useId } from 'react';
 import Icon from '@/components/gabungan/dasar/Icon';
 import Typography from '@/components/gabungan/dasar/Typography';
-import { getStyleColorValue, getVariantColorStyle } from '../theme/Style';
+import { STANDARD_VARIANTS, getStyleColorValue, getVariantColorStyle, normalizeVariantName, normalizeThreeDSides } from '../theme/Style';
 
 const SEARCH_TYPES = ['pill', 'attached', 'divider', 'leading', 'minimal'];
-const SEARCH_VARIANTS = [
-    'auto', 'default', 'filled', 'flat', 'soft', 'outlined',
-    'gradient', '3d', 'duotone', 'holographic', 'glass', 'unstyled',
-];
+const SEARCH_VARIANTS = STANDARD_VARIANTS;
 
 const SEARCH_TYPE_STYLES = {
     pill: {
@@ -56,7 +53,7 @@ function resolveSearchVariant(variant) {
     // Compatibility: variant lama (pill/classic/capsule-float, dll.)
     // tetap dibaca sebagai type, bukan treatment visual.
     if (normalizeSearchType(variant)) return 'auto';
-    return SEARCH_VARIANTS.includes(variant) ? variant : 'auto';
+    return normalizeVariantName(variant, 'auto');
 }
 
 function getSearchSurfaceStyle(variant, color) {
@@ -110,6 +107,10 @@ const Search = forwardRef(function Search({
     type,
     variant,
     color = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     size = 44,
     radius = 22,
     buttonLabel = '',
@@ -139,6 +140,10 @@ const Search = forwardRef(function Search({
     const generatedActionStyle = getVariantColorStyle({
         variant: colorVariant,
         color: resolvedColor,
+        gradientDirection,
+        threeDSides: normalizeThreeDSides(threeDSides),
+        threeDDepth: Number(threeDDepth ?? 4) || 4,
+        threeDBevel: Boolean(threeDBevel),
     });
     const actionStyle = searchVariant === 'unstyled'
         ? { backgroundColor: 'transparent', backgroundImage: 'none', borderColor: 'transparent', color: resolvedColor }

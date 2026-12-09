@@ -7,6 +7,8 @@ import {
     getVariantColorStyle,
     getBorderStyle,
     getShapeStyle,
+    normalizeVariantName,
+    normalizeThreeDSides,
 } from '../theme/Style';
 
 function getReadableTextColor(color) {
@@ -44,6 +46,10 @@ export const Checkbox = forwardRef(function Checkbox({
     type = 'checkbox',
     variant = 'auto',
     color = 'auto',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     className,
     inputClassName,
     labelClassName,
@@ -67,12 +73,7 @@ export const Checkbox = forwardRef(function Checkbox({
         : Math.max(12, Math.min(32, Number(size) || 18));
     const safeRadius = Math.max(0, Math.min(16, Number(radius) || 0));
 
-    const normalizedVariant = String(variant ?? 'auto').toLowerCase();
-    const supportedVariants = [
-        'auto', 'default', 'filled', 'flat', 'soft', 'outlined',
-        'gradient', '3d', 'duotone', 'holographic', 'glass', 'unstyled',
-    ];
-    const safeVariant = supportedVariants.includes(normalizedVariant) ? normalizedVariant : 'auto';
+    const safeVariant = normalizeVariantName(variant, 'auto');
     const isAutoColor = String(color ?? 'auto').toLowerCase() === 'auto';
     const resolvedColor = isAutoColor
         ? getStyleColorValue('auto')
@@ -84,6 +85,10 @@ export const Checkbox = forwardRef(function Checkbox({
     const generatedActiveStyle = getVariantColorStyle({
         variant: styleVariant,
         color: resolvedColor,
+        gradientDirection,
+        threeDSides: normalizeThreeDSides(threeDSides),
+        threeDDepth: Number(threeDDepth ?? 4) || 4,
+        threeDBevel: Boolean(threeDBevel),
     });
 
     // Use the theme's paired foreground token for automatic filled states,
@@ -160,6 +165,7 @@ export const Checkbox = forwardRef(function Checkbox({
         backgroundColor: isChecked ? activeStyle.backgroundColor : getStyleColorValue('var(--muted)'),
         backgroundImage: isChecked ? activeStyle.backgroundImage : 'none',
         border: `1px solid ${isChecked ? (activeStyle.borderColor || resolvedColor) : getStyleColorValue('var(--border)')}`,
+        ...(isChecked && activeStyle.boxShadow ? { boxShadow: activeStyle.boxShadow } : {}),
         ...styles?.track,
     };
 

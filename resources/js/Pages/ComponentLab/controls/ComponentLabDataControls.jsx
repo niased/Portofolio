@@ -6,6 +6,7 @@ import Input from "@/components/gabungan/inputs/Input";
 import Checkbox from "@/components/gabungan/inputs/Checkbox";
 import Slider from "@/components/gabungan/inputs/Slider";
 import { ColorPickerControl } from "@/components/gabungan/theme/ColorPicker";
+import { VARIANT_OPTIONS } from "@/components/gabungan/theme/StyleColor";
 
 export const options = {
     rows: [{ value: "5", label: "5 baris" }, { value: "8", label: "8 baris" }, { value: "12", label: "12 baris" }],
@@ -70,17 +71,25 @@ export const options = {
     ],
     filterVariant: [
         { value: "auto", label: "Auto" },
-        { value: "default", label: "Default" },
-        { value: "filled", label: "Filled" },
-        { value: "flat", label: "Flat" },
-        { value: "soft", label: "Soft" },
-        { value: "outlined", label: "Outlined" },
-        { value: "gradient", label: "Gradient" },
-        { value: "3d", label: "3D" },
-        { value: "duotone", label: "Duotone" },
-        { value: "holographic", label: "Holographic" },
-        { value: "glass", label: "Glass" },
-        { value: "unstyled", label: "Unstyled" },
+        ...VARIANT_OPTIONS.filter((item) => item?.value !== "auto"),
+    ],
+    filterGradientDirection: [
+        { value: "r", label: "Right (→)" },
+        { value: "l", label: "Left (←)" },
+        { value: "t", label: "Top (↑)" },
+        { value: "b", label: "Bottom (↓)" },
+        { value: "tr", label: "Top right (↗)" },
+        { value: "tl", label: "Top left (↖)" },
+        { value: "br", label: "Bottom right (↘)" },
+        { value: "bl", label: "Bottom left (↙)" },
+    ],
+    filterThreeDSides: [
+        { value: "bottom", label: "Bottom" },
+        { value: "top", label: "Top" },
+        { value: "left", label: "Left" },
+        { value: "right", label: "Right" },
+        { value: "bottom-right", label: "Bottom + Right" },
+        { value: "bottom-left", label: "Bottom + Left" },
     ],
 };
 
@@ -523,6 +532,40 @@ export function ComponentLabDataAdvancedControls({ selectedComponent, settings, 
                         onChange={(value) => set("filterColor", value)}
                         fallback="#2563eb"
                     />
+                    {(settings.filterVariant === "gradient" || settings.filterVariant === "duotone") && (
+                        <div className="col-span-full">
+                            <Select
+                                label="Gradient direction"
+                                value={settings.filterGradientDirection ?? "br"}
+                                onChange={(value) => set("filterGradientDirection", value)}
+                                items={options.filterGradientDirection}
+                            />
+                        </div>
+                    )}
+                    {settings.filterVariant === "3d" && (
+                        <>
+                            <Select
+                                label="3D sides"
+                                value={Array.isArray(settings.filterThreeDSides) ? settings.filterThreeDSides.join("-") : (settings.filterThreeDSides ?? "bottom")}
+                                onChange={(value) => set("filterThreeDSides", String(value).split("-"))}
+                                items={options.filterThreeDSides}
+                            />
+                            <SliderField
+                                label="3D depth"
+                                value={settings.filterThreeDDepth ?? 4}
+                                onChange={(value) => set("filterThreeDDepth", value)}
+                                min={1}
+                                max={12}
+                            />
+                            <div className="col-span-full">
+                                <Toggle
+                                    label="3D top bevel highlight"
+                                    checked={Boolean(settings.filterThreeDBevel)}
+                                    onChange={(value) => set("filterThreeDBevel", value)}
+                                />
+                            </div>
+                        </>
+                    )}
                     <SliderField
                         label="Size"
                         value={settings.filterSize ?? 36}

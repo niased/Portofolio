@@ -50,6 +50,21 @@ const defaults = {
     dividerSpacing: 0,
     dividerCollapsible: false,
 
+    // ScrollDown (Viewport scroll terpisah di bawah header)
+    scrollDownVariant: 'default',
+    scrollDownColor: 'auto',
+    scrollDownGradientDirection: 'br',
+    scrollDownThreeDSides: ['bottom'],
+    scrollDownThreeDDepth: 4,
+    scrollDownThreeDBevel: false,
+    scrollDownThreshold: 24,
+    scrollDownHeight: 360,
+    scrollDownShowNavbar: true,
+    scrollDownShowFloatingNavbar: true,
+    scrollDownShowFooter: true,
+    scrollDownNavbarTitle: 'Header Slot (Fixed Top)',
+    scrollDownFloatingLabel: 'Floating Navbar Active',
+
     // Sidebar (Dual Navigation Rail + Secondary Panel & Single Sidebar with Icon-Only / Burger)
     sidebarMode: 'dual',
     sidebarRailLayout: 'horizontal',
@@ -92,6 +107,10 @@ const defaults = {
     menuVariant: 'glass',
     menuColor: 'auto',
     menuSurfaceColor: 'auto',
+    menuGradientDirection: 'br',
+    menuThreeDSides: ['bottom'],
+    menuThreeDDepth: 4,
+    menuThreeDBevel: false,
     menuTheme: 'auto',
     menuSize: 38,
     menuRadius: 48,

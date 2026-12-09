@@ -330,13 +330,13 @@ export default function Toolbar({
                         preserveEmptyTriggerLabel={false}
                         variant="default"
                         color="auto"
-                        size={36}
+                        size={32}
                         radius={8}
                         showTriangle={false}
                         menuWidth={272}
                         menuClassName="!overflow-visible !border-0 !bg-transparent !p-0 !shadow-none"
-                        className="!w-9 !min-w-9 !max-w-9 shrink-0"
-                        triggerClassName="!h-9 !min-h-9 !w-9 !min-w-[36px] !max-w-9 !justify-center !gap-0 !px-0 !text-[var(--foreground)] [&>span:first-child]:!flex-none [&>span:first-child]:!w-full [&>span:first-child]:!justify-center [&>span:first-child]:!gap-0"
+                        className="!w-8 !min-w-8 !max-w-8 shrink-0"
+                        triggerClassName="!h-8 !min-h-8 !w-8 !min-w-[32px] !max-w-8 !justify-center !gap-0 !px-0 !text-[var(--foreground)] [&>span:first-child]:!flex-none [&>span:first-child]:!w-full [&>span:first-child]:!justify-center [&>span:first-child]:!gap-0"
                         menuContent={renderMoreOptions}
                     />
                 </Tooltip>

@@ -204,6 +204,10 @@ function FilterPreview({ settings }) {
                 showIcon={settings.filterShowIcon ?? true}
                 triggerIcon={settings.filterTriggerIcon ?? false}
                 variant={settings.filterVariant ?? "auto"}
+                gradientDirection={settings.filterGradientDirection ?? "br"}
+                threeDSides={settings.filterThreeDSides ?? ["bottom"]}
+                threeDDepth={Number(settings.filterThreeDDepth ?? 4)}
+                threeDBevel={Boolean(settings.filterThreeDBevel)}
                 color={settings.filterColor || "auto"}
                 size={Number(settings.filterSize ?? 36)}
                 radius={Number(settings.filterRadius ?? 7)}

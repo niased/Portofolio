@@ -4,7 +4,7 @@ import Badge from '@/components/gabungan/dasar/Badge';
 import CustomCard from '@/components/gabungan/dasar/CustomCard';
 import Icon from '@/components/gabungan/dasar/Icon';
 import Typography from '@/components/gabungan/dasar/Typography';
-import { COLORS, getStyleColorValue, getVariantColorStyle } from '../theme/Style';
+import { COLORS, getStyleColorValue, getVariantColorStyle, normalizeVariantName, normalizeThreeDSides } from '../theme/Style';
 
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
@@ -40,10 +40,7 @@ function getReadableTextColor(hexColor) {
 }
 
 
-const HYBRID_VARIANTS = [
-    'auto', 'default', 'filled', 'flat', 'soft', 'outlined',
-    'gradient', '3d', 'duotone', 'holographic', 'glass', 'unstyled',
-];
+
 
 function getOptionValue(option) {
     if (typeof option === 'object' && option !== null) return String(option.value ?? option.id ?? '');
@@ -97,6 +94,10 @@ export default function HybridDropdown({
     closeOnSelect,
     align = 'auto',
     variant = 'default',
+    gradientDirection = 'br',
+    threeDSides = ['bottom'],
+    threeDDepth = 4,
+    threeDBevel = false,
     radius = 10,
     size = 40,
     multiple = false,
@@ -134,8 +135,7 @@ export default function HybridDropdown({
     const shouldCloseOnSelect = closeOnSelect ?? !multiple;
     const safeSize = Math.max(28, Math.min(64, Number(size) || 40));
     const safeRadius = Math.max(0, Math.min(40, Number(radius) || 0));
-    const normalizedVariant = String(variant ?? 'default').toLowerCase();
-    const safeVariant = HYBRID_VARIANTS.includes(normalizedVariant) ? normalizedVariant : 'default';
+    const safeVariant = normalizeVariantName(variant, 'default');
 
     const clearHoverTimeout = useCallback(() => {
         if (hoverTimeoutRef.current !== null && typeof window !== 'undefined') {
@@ -207,6 +207,10 @@ export default function HybridDropdown({
                 ...getVariantColorStyle({
                     variant: safeVariant,
                     color: resolvedColor,
+                    gradientDirection,
+                    threeDSides: normalizeThreeDSides(threeDSides),
+                    threeDDepth: Number(threeDDepth ?? 4) || 4,
+                    threeDBevel: Boolean(threeDBevel),
                 }),
                 color: ['soft', 'outlined'].includes(safeVariant)
                     ? resolvedColor
@@ -290,9 +294,12 @@ export default function HybridDropdown({
         overscrollBehavior: 'contain',
     };
 
+    const isBorderlessVariant = ['unstyled', 'gradient', '3d'].includes(safeVariant);
     const variantClasses = safeVariant === 'unstyled'
-        ? 'border-transparent bg-transparent text-foreground placeholder:text-muted-foreground'
-        : 'border text-foreground placeholder:text-muted-foreground';
+        ? 'border-0 border-transparent bg-transparent text-foreground placeholder:text-muted-foreground'
+        : isBorderlessVariant
+            ? 'border-0 text-foreground placeholder:text-muted-foreground'
+            : 'border text-foreground placeholder:text-muted-foreground';
 
     const baseControlStyle = {
         '--hybrid-accent': resolvedColor,
@@ -739,7 +746,7 @@ export default function HybridDropdown({
                         maxWidth: '100%',
                     }}
                     className={[
-                        'relative overflow-visible inline-flex min-w-0 max-w-full items-center justify-between gap-3 whitespace-nowrap border px-3 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2',
+                        'relative overflow-visible inline-flex min-w-0 max-w-full items-center justify-between gap-3 whitespace-nowrap px-3 text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2',
                         variantClasses,
                         safeVariant === 'unstyled' ? 'border-transparent' : '',
                         'focus-visible:ring-[var(--hybrid-accent)]',

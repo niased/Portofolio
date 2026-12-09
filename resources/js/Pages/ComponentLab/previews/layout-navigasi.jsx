@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Container, { Section } from '@/components/gabungan/layouts/Layout';
 import Grid, { GridItem } from '@/components/gabungan/layouts/Grid';
 import Divider from '@/components/gabungan/layouts/Divider';
+import ScrollDown from '@/components/gabungan/layouts/ScrollBar';
 import Sidebar from '@/components/gabungan/layouts/Sidebar';
 import Navbar from '@/components/gabungan/layouts/Navbar';
 import Menu from '@/components/gabungan/layouts/Menu';
@@ -363,6 +364,19 @@ function DividerPreview({ settings = {} }) {
     );
 }
 
+function ScrollDownPreview({ settings = {} }) {
+    const height = Number(settings.scrollDownHeight ?? 320);
+
+    return (
+        <div
+            className="w-full max-w-2xl overflow-scroll rounded-xl border border-white/15 bg-neutral-950/60"
+            style={{ height: `${height}px` }}
+        >
+            <div className="h-[900px] w-[1100px]" />
+        </div>
+    );
+}
+
 function SidebarPreview({ settings = {}, updateSetting }) {
     const [panelOpen, setPanelOpen] = useState(settings.sidebarPanelOpen !== false);
     const [burgerOpened, setBurgerOpened] = useState(settings.sidebarBurgerOpened !== false);
@@ -557,6 +571,10 @@ function MenuPreview({ settings = {} }) {
                 variant={settings.menuVariant || 'glass'}
                 color={settings.menuColor || 'auto'}
                 surfaceColor={settings.menuSurfaceColor || 'auto'}
+                gradientDirection={settings.menuGradientDirection || 'br'}
+                threeDSides={settings.menuThreeDSides || ['bottom']}
+                threeDDepth={Number(settings.menuThreeDDepth ?? 4)}
+                threeDBevel={Boolean(settings.menuThreeDBevel)}
                 size={Number(settings.menuSize ?? 38)}
                 radius={isCard ? Math.min(32, Number(settings.menuRadius ?? 18)) : Number(settings.menuRadius ?? 48)}
                 {...(supportsIndicatorRadius ? { indicatorRadius: Number(settings.menuIndicatorRadius ?? 48) } : {})}
@@ -678,6 +696,8 @@ export default function LayoutPreview({ name, settings = {}, updateSetting }) {
             return <GridBlockPreview settings={settings} />;
         case 'Divider':
             return <DividerPreview settings={settings} />;
+        case 'ScrollDown':
+            return <ScrollDownPreview settings={settings} />;
         case 'Sidebar':
             return <SidebarPreview settings={settings} updateSetting={updateSetting} />;
         case 'Navbar':

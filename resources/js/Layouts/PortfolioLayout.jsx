@@ -6,7 +6,7 @@ import Icon from "@/components/gabungan/dasar/Icon";
 import Typography from "@/components/gabungan/dasar/Typography";
 import Menu from "@/components/gabungan/layouts/Menu";
 import Navbar from "@/components/gabungan/layouts/Navbar";
-import ScrollDown from "@/components/gabungan/layouts/ScrollDown";
+import ScrollDown from "@/components/gabungan/layouts/ScrollBar";
 import { Container, Section } from "@/components/gabungan/layouts/Layout";
 import { THEME_COLORS, getStyleColorValue } from "@/components/gabungan/theme/Style";
 

@@ -1,6 +1,6 @@
 import dasarDefaults from "../data/dasar-data";
-import inputsDefaults from "../data/inputs";
-import feedbackDefaults from "../data/feedback";
+import inputsDefaults from "../data/inputs-data";
+import feedbackDefaults from "../data/feedback-data";
 import visualisasiDefaults from "../data/data-visualisasi-data";
 import layoutDefaults from "../data/layout-navigasi-data";
 
@@ -33,7 +33,7 @@ export const componentGroups = [
         title: "Layout & Navigasi",
         icon: "layout-four",
         description: "Struktur halaman dan navigasi.",
-        items: ["Layout", "Grid", "Divider", "Sidebar", "Navbar", "Menu", "Breadcrumb", "Burger"],
+        items: ["Layout", "Grid", "Divider", "Sidebar", "Navbar", "Menu", "ScrollDown", "Breadcrumb", "Burger"],
     },
 ];
 

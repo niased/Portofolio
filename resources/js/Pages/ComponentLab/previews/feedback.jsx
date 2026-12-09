@@ -7,6 +7,7 @@ import Skeleton, {
     SkeletonCard,
     SkeletonTable,
 } from '@/components/gabungan/feedback/Skeleton';
+import { normalizeThreeDSides, normalizeVariantName } from '@/components/gabungan/theme/Style';
 
 
 
@@ -255,9 +256,13 @@ const NOTIFICATION_PREVIEW_ICONS = {
 
 const MAX_NOTIFICATION_PREVIEW_STACK = 3;
 
+const NOTIFICATION_LIGHT_VARIANTS = new Set(['default', 'soft', 'outlined', 'glass', 'unstyled']);
+
 function createNotificationPreviewItem(settings, id) {
     const type = settings.notificationType || 'success';
-    const variant = settings.notificationVariant || 'default';
+    const rawVariant = settings.notificationVariant === 'outline' ? 'outlined' : (settings.notificationVariant || 'default');
+    const variant = normalizeVariantName(rawVariant, 'default');
+    const isLightVariant = NOTIFICATION_LIGHT_VARIANTS.has(variant);
     const color = settings.notificationColor || NOTIFICATION_PREVIEW_COLORS[type] || '#2563EB';
     return {
         id,
@@ -266,6 +271,7 @@ function createNotificationPreviewItem(settings, id) {
         message: settings.notificationMessage ?? 'Perubahan berhasil disimpan.',
         position: settings.notificationPosition || 'bottom-right',
         color,
+        isLightVariant,
         showIcon: settings.notificationShowIcon !== false,
         iconName: settings.notificationIcon || NOTIFICATION_PREVIEW_ICONS[type] || 'info',
         showAction: Boolean(settings.notificationShowAction),
@@ -274,7 +280,10 @@ function createNotificationPreviewItem(settings, id) {
         dismissible: settings.notificationDismissible !== false,
         progress: settings.notificationProgress !== false,
         variant,
-        textColor: settings.notificationTextColor || (variant === 'filled' ? '#FFFFFF' : '#1F2937'),
+        gradientDirection: settings.notificationGradientDirection || 'br',
+        threeDSides: normalizeThreeDSides(settings.notificationThreeDSides),
+        threeDDepth: Number(settings.notificationThreeDDepth ?? 4) || 4,
+        textColor: settings.notificationTextColor || (isLightVariant ? '#1F2937' : '#FFFFFF'),
         fuseColor: settings.notificationFuseColor || color,
         width: Number(settings.notificationWidth ?? 332),
         radius: Number(settings.notificationRadius ?? 12),
@@ -378,7 +387,7 @@ function NotificationPreview({ settings = {} }) {
                                     type="button"
                                     onClick={() => setCompletedActionIds((current) => new Set(current).add(id))}
                                     className="inline-flex min-h-7 items-center rounded-md px-2.5 text-xs font-semibold transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                                    style={{ color: notification.color }}
+                                    style={{ color: notification.isLightVariant ? notification.color : notification.textColor }}
                                 >
                                     {completedActionIds.has(id) ? 'Aksi dipilih' : notification.actionLabel}
                                 </button>
@@ -411,6 +420,9 @@ function NotificationPreview({ settings = {} }) {
                                     showIcon={notification.showIcon}
                                     icon={notification.showIcon ? notification.iconName : null}
                                     variant={notification.variant}
+                                    gradientDirection={notification.gradientDirection}
+                                    threeDSides={notification.threeDSides}
+                                    threeDDepth={notification.threeDDepth}
                                     accentColor={notification.color}
                                     action={action}
                                     onClose={() => removeNotification(id)}

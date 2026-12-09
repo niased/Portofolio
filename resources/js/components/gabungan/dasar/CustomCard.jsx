@@ -67,6 +67,9 @@ const SMOOTH_EDGE_STYLE = {
 export default function CustomCard({
     children,
     variant = 'auto',
+    threeDSides,
+    threeDDepth = 4,
+    threeDBevel = false,
     effect = 'none',
     effectColor,
     effectOpacity,
@@ -180,6 +183,9 @@ export default function CustomCard({
         variant,
         color,
         gradientDirection,
+        threeDSides,
+        threeDDepth,
+        threeDBevel,
         shape,
         radius: shape === 'default' ? radius : undefined,
         borderEnabled,
@@ -222,7 +228,6 @@ export default function CustomCard({
     const translateY = toFiniteNumber(stackTranslateY, 0);
     const opacityBase = Math.max(0, Math.min(1, toFiniteNumber(stackOpacity, 0.75)));
     const { x: rawShiftX, y: rawShiftY } = resolveShift(shift);
-    // Saat dibungkus Container mobile otomatis, geseran horizontal di-reset ke 0 agar tetap berada di dalam Container
     const shiftX = shouldWrapMobileContainer ? 0 : rawShiftX;
     const shiftY = shouldWrapMobileContainer ? Math.max(-80, Math.min(80, rawShiftY)) : rawShiftY;
     const cornerFrameConfig = normalizeCornerFrame(cornerFrame);

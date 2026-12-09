@@ -25,7 +25,7 @@ import {
   useTransform,
   useVelocity,
 } from 'motion/react';
-import { COLORS, getStyleColorValue } from '../theme/Style';
+import { COLORS, getStyleColorValue, normalizeVariantName, normalizeThreeDSides, getVariantColorStyle } from '../theme/Style';
 import Typography from '@/components/gabungan/dasar/Typography';
 
 import './Tooltip.css';
@@ -88,11 +88,19 @@ function getReadableTextColor(color) {
 function resolveTooltipAppearance({
   variant = 'auto',
   color = 'auto',
+  gradient = false,
+  gradientDirection = 'br',
+  threeDSides = ['bottom'],
+  threeDDepth = 4,
+  threeDBevel = false,
   surfaceColor,
   inkColor,
   borderColor,
 }) {
-  const normalizedVariant = String(variant ?? 'auto').trim().toLowerCase();
+  const baseVariant = normalizeVariantName(variant, 'auto');
+  const normalizedVariant = gradient && (baseVariant === 'auto' || baseVariant === 'default' || baseVariant === 'filled')
+    ? 'gradient'
+    : baseVariant;
   const normalizedColor = String(color ?? 'auto').trim();
   const lowerColor = normalizedColor.toLowerCase();
   const isAutoColor = !normalizedColor || lowerColor === 'auto' || lowerColor === 'theme';
@@ -100,12 +108,15 @@ function resolveTooltipAppearance({
 
   const resolvedColor = isAutoColor
     ? getStyleColorValue('auto')
-    : getStyleColorValue(normalizedColor, COLORS[normalizedColor] ? normalizedColor : 'default');
+    : (isNeutralDefault ? '#334155' : getStyleColorValue(normalizedColor, COLORS[normalizedColor] ? normalizedColor : 'default'));
 
   let computedSurface = 'var(--popover, var(--card))';
+  let computedBg = null;
+  let computedArrowSurface = null;
   let computedInk = 'var(--popover-foreground, var(--card-foreground))';
   let computedBorder = 'var(--border)';
   let computedBackdrop = 'none';
+  let computedShadow = '0 1px 2px rgba(0, 0, 0, 0.1), 0 8px 24px -8px rgba(0, 0, 0, 0.35)';
 
   if (normalizedVariant === 'filled') {
     if (isAutoColor) {
@@ -125,11 +136,63 @@ function resolveTooltipAppearance({
     computedSurface = 'var(--popover, var(--card))';
     computedInk = isAutoColor ? 'var(--primary)' : resolvedColor;
     computedBorder = isAutoColor ? 'var(--primary)' : resolvedColor;
+  } else if (normalizedVariant === 'gradient') {
+    const styleObj = getVariantColorStyle({
+      variant: 'gradient',
+      color: isAutoColor ? 'auto' : (isNeutralDefault ? '#334155' : normalizedColor),
+      gradientDirection,
+    });
+    computedSurface = styleObj.backgroundColor || resolvedColor;
+    computedBg = styleObj.backgroundImage || computedSurface;
+    computedArrowSurface = computedSurface;
+    computedInk = isAutoColor ? 'var(--primary-foreground, #FFFFFF)' : (lowerColor === 'white' ? '#0F172A' : '#FFFFFF');
+    computedBorder = 'transparent';
+  } else if (normalizedVariant === '3d') {
+    const sides = normalizeThreeDSides(threeDSides);
+    const depth = Number(threeDDepth ?? 4) || 4;
+    const styleObj = getVariantColorStyle({
+      variant: '3d',
+      color: isAutoColor ? 'auto' : (isNeutralDefault ? '#1e293b' : normalizedColor),
+      threeDSides: sides,
+      threeDDepth: depth,
+      threeDBevel: Boolean(threeDBevel),
+    });
+    computedSurface = styleObj.backgroundColor || resolvedColor;
+    computedArrowSurface = computedSurface;
+    computedInk = styleObj.color || (isAutoColor ? 'var(--primary-foreground, #FFFFFF)' : getReadableTextColor(resolvedColor));
+    computedBorder = 'transparent';
+    computedShadow = styleObj.boxShadow || 'none';
+  } else if (normalizedVariant === 'duotone') {
+    const styleObj = getVariantColorStyle({
+      variant: 'duotone',
+      color: isAutoColor ? 'auto' : (isNeutralDefault ? '#334155' : normalizedColor),
+    });
+    computedSurface = styleObj.backgroundColor || resolvedColor;
+    computedBg = styleObj.backgroundImage || computedSurface;
+    computedArrowSurface = computedSurface;
+    computedInk = isAutoColor ? 'var(--primary-foreground, #FFFFFF)' : (lowerColor === 'white' ? '#0F172A' : '#FFFFFF');
+    computedBorder = styleObj.borderColor || 'rgb(255 255 255 / 20%)';
+  } else if (normalizedVariant === 'holographic') {
+    const styleObj = getVariantColorStyle({
+      variant: 'holographic',
+      color: isAutoColor ? 'auto' : (isNeutralDefault ? '#334155' : normalizedColor),
+    });
+    computedSurface = styleObj.backgroundColor || resolvedColor;
+    computedBg = styleObj.backgroundImage || computedSurface;
+    computedArrowSurface = computedSurface;
+    computedInk = isAutoColor ? 'var(--primary-foreground, #FFFFFF)' : (lowerColor === 'white' ? '#0F172A' : '#FFFFFF');
+    computedBorder = styleObj.borderColor || 'rgb(255 255 255 / 30%)';
   } else if (normalizedVariant === 'glass') {
     computedSurface = `color-mix(in srgb, ${resolvedColor} 14%, color-mix(in srgb, var(--popover, var(--card)) 74%, transparent))`;
     computedInk = isAutoColor ? 'var(--foreground)' : resolvedColor;
     computedBorder = `color-mix(in srgb, ${resolvedColor} 30%, transparent)`;
     computedBackdrop = 'blur(14px)';
+  } else if (normalizedVariant === 'unstyled') {
+    computedSurface = 'transparent';
+    computedArrowSurface = 'transparent';
+    computedInk = isAutoColor ? 'var(--foreground)' : resolvedColor;
+    computedBorder = 'transparent';
+    computedShadow = 'none';
   } else {
     // 'auto' | 'default'
     if (isAutoColor || isNeutralDefault) {
@@ -143,10 +206,17 @@ function resolveTooltipAppearance({
     }
   }
 
+  const finalSurface = surfaceColor || computedSurface;
+  const finalBg = surfaceColor ? surfaceColor : (computedBg || finalSurface);
+  const finalArrowSurface = surfaceColor ? surfaceColor : (computedArrowSurface || finalSurface);
+
   return {
-    surface: surfaceColor || computedSurface,
+    surface: finalSurface,
+    bg: finalBg,
+    arrowSurface: finalArrowSurface,
     ink: inkColor || computedInk,
     border: borderColor || (surfaceColor ? 'transparent' : computedBorder),
+    shadow: computedShadow,
     backdrop: computedBackdrop,
   };
 }
@@ -453,8 +523,11 @@ export const TooltipGroup = forwardRef(function TooltipGroup(
                 width: w,
                 height: h,
                 '--wt-surface': current.surfaceColor,
+                '--wt-bg': current.bgColor || current.surfaceColor,
+                '--wt-arrow-surface': current.arrowSurfaceColor || current.surfaceColor,
                 '--wt-ink': current.inkColor,
                 '--wt-border': current.borderColor,
+                '--wt-shadow': current.boxShadow,
                 '--wt-backdrop': current.backdropFilter,
                 '--wt-radius': `${current.radius}px`,
                 '--wt-font': `${current.font}px`,
@@ -513,6 +586,11 @@ function Trigger({
   warmWindow,
   variant,
   color,
+  gradient,
+  gradientDirection,
+  threeDSides,
+  threeDDepth,
+  threeDBevel,
   surfaceColor,
   inkColor,
   borderColor,
@@ -546,11 +624,16 @@ function Trigger({
       resolveTooltipAppearance({
         variant,
         color,
+        gradient,
+        gradientDirection,
+        threeDSides,
+        threeDDepth,
+        threeDBevel,
         surfaceColor,
         inkColor,
         borderColor,
       }),
-    [variant, color, surfaceColor, inkColor, borderColor]
+    [variant, color, gradient, gradientDirection, threeDSides, threeDDepth, threeDBevel, surfaceColor, inkColor, borderColor]
   );
 
   const payload = () => ({
@@ -561,8 +644,11 @@ function Trigger({
     gap,
     arrow,
     surfaceColor: appearance.surface,
+    bgColor: appearance.bg,
+    arrowSurfaceColor: appearance.arrowSurface,
     inkColor: appearance.ink,
     borderColor: appearance.border,
+    boxShadow: appearance.shadow,
     backdropFilter: appearance.backdrop,
     radius: Math.max(0, Number(radius) || 0),
     font: preset.font,
@@ -627,8 +713,11 @@ function Trigger({
     radius,
     size,
     appearance.surface,
+    appearance.bg,
+    appearance.arrowSurface,
     appearance.ink,
     appearance.border,
+    appearance.shadow,
     appearance.backdrop,
   ]);
 
@@ -748,6 +837,11 @@ export default function Tooltip({
   warmWindow,
   variant = 'auto',
   color = 'auto',
+  gradient = false,
+  gradientDirection = 'br',
+  threeDSides = ['bottom'],
+  threeDDepth = 4,
+  threeDBevel = false,
   surfaceColor,
   inkColor,
   borderColor,
@@ -776,6 +870,11 @@ export default function Tooltip({
     warmWindow,
     variant,
     color,
+    gradient,
+    gradientDirection,
+    threeDSides,
+    threeDDepth,
+    threeDBevel,
     surfaceColor,
     inkColor,
     borderColor,

@@ -206,8 +206,8 @@ export default function Pagination({
                             onChange={value => onPageChange?.(Number(value) - 1)}
                             disabled={disabled}
                             variant="auto"
-                            size={12}
-                            radius={9}
+                            size={32}
+                            radius={Math.max(0, Math.min(32, Number(radius) || 6))}
                             placeholder="Pilih halaman"
                             className="shrink-0"
                             triggerClassName="!h-8 !min-w-[4rem] !rounded-full !px-3 !text-xs"

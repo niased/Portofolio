@@ -1,6 +1,7 @@
 import { ICONS } from "@/components/gabungan/dasar/Icon";
 import { BACKGROUND_OPTIONS } from "@/components/reactbit/backgrounds/BackgroundRegistry";
 import { ANIMATION_OPTIONS } from "@/components/reactbit/animasi/AnimationRegistry";
+import { VARIANT_OPTIONS, THREE_D_SIDES } from "@/components/gabungan/theme/Style";
 
 /* -------------------------------------------------------------------------- */
 /* Shared Option Presets                                                      */
@@ -49,6 +50,15 @@ export const gradientDirectionOptions = [
     { value: "bl", label: "Bottom left" },
 ];
 
+export const threeDSideOptions = [
+    { value: "top", label: "Top (Atas)" },
+    { value: "bottom", label: "Bottom (Bawah)" },
+    { value: "left", label: "Left (Kiri)" },
+    { value: "right", label: "Right (Kanan)" },
+];
+
+export { THREE_D_SIDES };
+
 export const effectOptions = [
     { value: "none", label: "None" },
     { value: "shadow", label: "Shadow" },
@@ -63,24 +73,21 @@ export const borderStyleOptions = [
     { value: "double", label: "Double" },
 ];
 
-export const buttonVariantOptions = [
-    { value: "auto", label: "Auto · Theme" }, { value: "default", label: "Default" }, { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" }, { value: "soft", label: "Soft" }, { value: "outlined", label: "Outlined" },
-    { value: "glass", label: "Glass" }, { value: "3d", label: "3D" }, { value: "duotone", label: "Duotone" },
-    { value: "gradient", label: "Gradient" }, { value: "holographic", label: "Holographic" }, { value: "pill", label: "Pill" },
-    { value: "filter", label: "Filter" }, { value: "game", label: "Game" }, { value: "inset", label: "Inset" },
-    { value: "ghost", label: "Ghost" }, { value: "unstyled", label: "Unstyled" },
-];
+// Unified variant options from Style.jsx so base and combined components share the exact same list.
+export const sharedVariantOptions = VARIANT_OPTIONS;
+export const buttonVariantOptions = sharedVariantOptions;
+export const cardVariantOptions = sharedVariantOptions;
+export const modalVariantOptions = sharedVariantOptions;
+export const badgeVariantOptions = sharedVariantOptions;
 
-export const cardVariantOptions = [
-    { value: "auto", label: "Auto · Theme" }, { value: "default", label: "Default" }, { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" }, { value: "soft", label: "Soft" }, { value: "outlined", label: "Outlined" },
-    { value: "glass", label: "Glass" }, { value: "3d", label: "3D" }, { value: "duotone", label: "Duotone" },
-    { value: "gradient", label: "Gradient" }, { value: "inset", label: "Inset" }, { value: "holographic", label: "Holographic" },
-    { value: "unstyled", label: "Unstyled" },
-];
+export const tooltipVariantOptions = sharedVariantOptions;
 
-export const modalVariantOptions = cardVariantOptions;
+export const tooltipSideOptions = [
+    { value: "top", label: "Top" },
+    { value: "bottom", label: "Bottom" },
+    { value: "left", label: "Left" },
+    { value: "right", label: "Right" },
+];
 
 export const modalModeOptions = [
     { value: "standard", label: "Standard Modal" },
@@ -131,29 +138,6 @@ export const modalFooterAlignOptions = [
     { value: "center", label: "Center" },
     { value: "end", label: "End" },
     { value: "between", label: "Space between" },
-];
-
-export const badgeVariantOptions = [
-    { value: "auto", label: "Auto · Soft" }, { value: "soft", label: "Soft" }, { value: "filled", label: "Filled" },
-    { value: "flat", label: "Flat" }, { value: "outlined", label: "Outlined" }, { value: "default", label: "Default" },
-    { value: "glass", label: "Glass" }, { value: "3d", label: "3D" }, { value: "duotone", label: "Duotone" },
-    { value: "gradient", label: "Gradient" }, { value: "holographic", label: "Holographic" }, { value: "inset", label: "Inset" },
-    { value: "ghost", label: "Ghost" }, { value: "unstyled", label: "Unstyled" },
-];
-
-export const tooltipVariantOptions = [
-    { value: "auto", label: "Auto · Surface" },
-    { value: "filled", label: "Filled" },
-    { value: "soft", label: "Soft" },
-    { value: "outlined", label: "Outlined" },
-    { value: "glass", label: "Glass" },
-];
-
-export const tooltipSideOptions = [
-    { value: "top", label: "Top" },
-    { value: "bottom", label: "Bottom" },
-    { value: "left", label: "Left" },
-    { value: "right", label: "Right" },
 ];
 
 export const autoOrHexColorModeOptions = [
