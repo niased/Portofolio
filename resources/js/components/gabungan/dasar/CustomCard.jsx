@@ -1,11 +1,12 @@
 // CustomCard.jsx
 // Flexible shared card surface with optional animated background, border animations,
-// stack layers, shape presets, corner-frame decoration, visual effects, and automatic content containment.
+// stack layers, shape presets, corner-frame decoration, visual effects, overlay anchoring, and automatic content containment.
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { CARD_WIDTHS, getCardLogic } from './CardLogic';
+import { resolveOverlayPlacement } from '../theme/OverlayPosition';
 import {
     getShadowEffectStyle,
     getShapeStyle,
@@ -52,10 +53,9 @@ function useIsMobileViewport(breakpoint = 768) {
     return isMobile;
 }
 
-function combineTranslateTransform(existingTransform, shiftX, shiftY) {
-    if (!shiftX && !shiftY) return existingTransform;
-    const shiftPart = `translate3d(${shiftX}px, ${shiftY}px, 0)`;
-    return existingTransform ? `${shiftPart} ${existingTransform}` : shiftPart;
+function combineTranslateTransform(existingTransform, shiftTransform) {
+    if (!shiftTransform) return existingTransform;
+    return existingTransform ? `${shiftTransform} ${existingTransform}` : shiftTransform;
 }
 
 const SMOOTH_EDGE_STYLE = {
@@ -124,6 +124,9 @@ export default function CustomCard({
     stackTranslateY = 0,
     stackOpacity = 0.75,
     shift,
+    overlay,
+    overlayPosition = 'none',
+    overlayOffset = 16,
     padding = 20,
     gap = 12,
     className = '',
@@ -136,7 +139,20 @@ export default function CustomCard({
     ...props
 }) {
     const isMobile = useIsMobileViewport(768);
-    const shouldWrapMobileContainer = Boolean(mobileAutoContainer && isMobile && !escapeContainer);
+    const { x: rawShiftX, y: rawShiftY } = resolveShift(shift);
+    const overlayPlacement = resolveOverlayPlacement({
+        overlay,
+        overlayPosition,
+        overlayOffset,
+        shiftX: rawShiftX,
+        shiftY: rawShiftY,
+    });
+
+    // Jika mode overlay aktif, jangan bungkus ulang dengan Container mobile penuh
+    // agar kartu tetap mengambang sesuai posisi overlay di dalam kotak pembungkusnya.
+    const shouldWrapMobileContainer = Boolean(
+        mobileAutoContainer && isMobile && !escapeContainer && !overlayPlacement.enabled
+    );
 
     const isAnimatedBackground = Boolean(getBackgroundComponent(bg));
     const isAnimatedBorder = Boolean(getAnimationComponent(anim)) && anim !== 'none';
@@ -219,15 +235,17 @@ export default function CustomCard({
         stackFlipVertical ?? flipVertical,
         shape === 'default' && stackShape === 'default' ? radius : undefined
     );
-    const widthClass = CARD_WIDTHS[width] || CARD_WIDTHS.full;
-    const minWidthClass = width === 'auto' || width === 'fit' ? 'min-w-[min(100%,220px)]' : 'min-w-0';
+    const effectiveWidth = overlayPlacement.enabled && width === 'full' ? 'fit' : width;
+    const widthClass = CARD_WIDTHS[effectiveWidth] || CARD_WIDTHS.full;
+    const minWidthClass = effectiveWidth === 'auto' || effectiveWidth === 'fit'
+        ? 'min-w-[min(100%,180px)]'
+        : 'min-w-0';
     const depth = stack ? Math.min(5, Math.max(1, Math.floor(toFiniteNumber(stackDepth, 1)))) : 0;
     const offset = Math.max(0, toFiniteNumber(stackOffset, 0));
     const rotate = toFiniteNumber(stackRotate, 0);
     const translateX = toFiniteNumber(stackTranslateX, 0);
     const translateY = toFiniteNumber(stackTranslateY, 0);
     const opacityBase = Math.max(0, Math.min(1, toFiniteNumber(stackOpacity, 0.75)));
-    const { x: rawShiftX, y: rawShiftY } = resolveShift(shift);
     const shiftX = shouldWrapMobileContainer ? 0 : rawShiftX;
     const shiftY = shouldWrapMobileContainer ? Math.max(-80, Math.min(80, rawShiftY)) : rawShiftY;
     const cornerFrameConfig = normalizeCornerFrame(cornerFrame);
@@ -245,12 +263,17 @@ export default function CustomCard({
         ? { borderRadius: shapeStyle.borderRadius }
         : {};
 
+    const resolvedTransform = overlayPlacement.enabled
+        ? overlayPlacement.translateTransform
+        : ((shiftX || shiftY) ? `translate3d(${shiftX}px, ${shiftY}px, 0)` : '');
+
     const mergedRootStyle = {
         ...rootShapeStyle,
         ...contentStyle,
+        ...(overlayPlacement.enabled && !isAnimatedBorder ? overlayPlacement.style : {}),
         ...style,
         ...(shouldWrapMobileContainer ? { width: '100%', maxWidth: '100%' } : {}),
-        transform: combineTranslateTransform(style?.transform, shiftX, shiftY),
+        transform: combineTranslateTransform(style?.transform, resolvedTransform),
     };
 
     const contentWrapperStyle = isVisibleOverflow
@@ -269,8 +292,10 @@ export default function CustomCard({
             data-stacked={stack ? 'true' : 'false'}
             data-escaped={escapeContainer ? 'true' : 'false'}
             data-mobile-contained={shouldWrapMobileContainer ? 'true' : 'false'}
+            data-overlay-position={overlayPlacement.enabled ? overlayPlacement.position : undefined}
             className={cn(
                 'relative isolate flex min-w-0 max-w-full flex-col antialiased',
+                overlayPlacement.enabled && !isAnimatedBorder && 'z-30',
                 isVisibleOverflow && 'overflow-visible',
                 minWidthClass,
                 shouldWrapMobileContainer ? 'w-full' : (isAnimatedBorder ? 'w-full' : widthClass),
@@ -502,14 +527,18 @@ export default function CustomCard({
             animProps={animProps}
             opacity={animOpacity}
             borderRadius={parsedBorderRadius}
-            fullWidth={shouldWrapMobileContainer ? true : width === 'full'}
+            fullWidth={shouldWrapMobileContainer ? true : effectiveWidth === 'full'}
             className={cn(
+                overlayPlacement.enabled && 'z-30',
                 shouldWrapMobileContainer ? 'w-full max-w-full' : widthClass,
                 layerClassName,
                 className,
                 animClassName
             )}
-            style={animStyle}
+            style={{
+                ...(overlayPlacement.enabled ? overlayPlacement.style : {}),
+                ...animStyle,
+            }}
         >
             {cardElement}
         </AnimationLayer>

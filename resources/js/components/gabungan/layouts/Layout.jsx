@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Container as MantineContainer } from '@mantine/core';
 import { cn } from '@/lib/utils';
 import CustomCard from '@/components/gabungan/dasar/CustomCard';
+import { resolveOverlayPlacement } from '@/components/gabungan/theme/OverlayPosition';
 import {
     COLORS,
     getBorderStyle,
@@ -15,16 +16,8 @@ import {
  * Layout.jsx
  *
  * Universal layout primitives (Container & Section) berbasis ukuran angka (px).
- * - `Section` mendukung `bg`, `bgProps`, `bgOpacity`, `bgClassName`, `bgStyle` langsung
- *   (merender layer background di belakang konten section, mirip pola `CustomCard`),
- *   serta `variant`, `color`, `radius`, `spacing`, `gap`, `containers` / `items`.
- * - `Container` menggunakan prop `edge` ("default" | "left" | "right" | "both" | "full" | "card"):
- *   - `edge="left"`  : mentok tepi kiri viewport (termasuk di mobile) sampai batas kanan track container
- *   - `edge="right"` : mulai batas kiri track container sampai mentok tepi kanan viewport (termasuk di mobile)
- *   - `edge="both"` / `edge="full"` : mentok kiri dan kanan viewport penuh
- *   - `shift` / `offsetX` / `offsetY`, `mobileSafeShift`, `mobileSafePadding` (`mobileMaxPx`),
- *     `mobileSafePy` (`mobileMaxPy`), `layer` / `zIndex`,
- *   - mode `card` / `asCard` / `useCard` dengan `variant`, `color`, `radius`, `gap`, `cornerFrame`, `framePositions`, dan `cardProps`.
+ * - `Container` mendukung `overlay`, `overlayPosition`, `overlayOffset` (termasuk di dalam `Section.containers` / `Section.items`)
+ *   untuk menempelkan blok konten di pojok/tengah Section atau parent relative secara responsif.
  */
 
 const DEFAULT_CONTAINER_SIZE_PX = 1408;
@@ -83,7 +76,7 @@ const EDGE_MODES = ['default', 'card', 'full', 'both', 'left', 'right'];
 
 const isNumericValue = (value) => (
     (typeof value === 'number' && Number.isFinite(value))
-    || (typeof value === 'string' && value.trim() !== '' && /^-?(?:\d+\.?\d*|\.\d+)$/.test(value.trim()))
+    || (typeof value === 'string' && value.trim() !== '' && /^-?(?:\d+\.\d*|\.\d+)$/.test(value.trim()))
 );
 
 const toPx = (value, min = 0) => {
@@ -106,7 +99,7 @@ const resolveLength = (value, min = 0) => {
     }
     if (typeof value === 'string' && value.trim()) {
         const trimmed = value.trim();
-        return /^-?(?:\d+\.?\d*|\.\d+)$/.test(trimmed)
+        return /^-?(?:\d+\.\d*|\.\d+)$/.test(trimmed)
             ? `${Math.max(min, Number(trimmed))}px`
             : trimmed;
     }
@@ -115,7 +108,7 @@ const resolveLength = (value, min = 0) => {
 
 const resolveSignedPxNumber = (value) => {
     if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim() !== '' && /^-?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) {
+    if (typeof value === 'string' && value.trim() !== '' && /^-?(?:\d+\.\d*|\.\d+)$/.test(value.trim())) {
         return Number(value.trim());
     }
     return 0;
@@ -136,10 +129,6 @@ function useViewportWidth() {
     return width;
 }
 
-/**
- * Mengatur batas `px` di mobile agar lebih kecil & presisi (default maks ~5% lebar layar, min 4px, maks 18px).
- * Bisa dikustomisasi per-container lewat `mobileMaxPx` (misalnya `0`, `4`, `8`, `12`) atau dimatikan lewat `mobileSafePadding={false}`.
- */
 function clampMobilePaddingPx(rawPaddingValue, fallbackNumericPx, isMobile, viewportWidth, mobileSafePadding = true, mobileMaxPx) {
     const baseResolved = resolveLength(rawPaddingValue, 0) ?? `${fallbackNumericPx}px`;
     if (!isMobile || !mobileSafePadding) {
@@ -169,10 +158,6 @@ function clampMobilePaddingPx(rawPaddingValue, fallbackNumericPx, isMobile, view
     return `${numericPx}px`;
 }
 
-/**
- * Opsional clamp `py` di mobile bila `mobileSafePy={true}` dan `mobileMaxPy` diisi.
- * Secara default `mobileSafePy={false}` agar `py` tidak dibatasi.
- */
 function clampMobileVerticalPaddingPy(rawPyValue, isMobile, viewportWidth, mobileSafePy = false, mobileMaxPy) {
     const baseResolved = rawPyValue !== undefined ? resolveLength(rawPyValue, 0) : undefined;
     if (baseResolved === undefined || !isMobile || !mobileSafePy) {
@@ -264,6 +249,9 @@ function resolveContainerPositionStyle({
     offsetX,
     offsetY,
     shift,
+    overlay,
+    overlayPosition = 'none',
+    overlayOffset = 16,
     isFullBoth = false,
     isFullLeft = false,
     isFullRight = false,
@@ -314,7 +302,15 @@ function resolveContainerPositionStyle({
         : (offsetY !== undefined ? resolveSignedPxNumber(offsetY) : (bottomVal - topVal));
 
     const numericSize = isNumericValue(size) ? Number(size) : DEFAULT_CONTAINER_SIZE_PX;
-    const { x: deltaX, y: deltaY } = mobileSafeShift
+    const overlayPlacement = resolveOverlayPlacement({
+        overlay,
+        overlayPosition,
+        overlayOffset,
+        shiftX: rawDeltaX,
+        shiftY: rawDeltaY,
+    });
+
+    const { x: deltaX, y: deltaY } = (!overlayPlacement.enabled && mobileSafeShift)
         ? clampMobileShift(rawDeltaX, rawDeltaY, isMobile, viewportWidth, numericSize)
         : { x: rawDeltaX, y: rawDeltaY };
 
@@ -337,11 +333,15 @@ function resolveContainerPositionStyle({
         stylePatch.paddingTop = resolvedPy;
         stylePatch.paddingBottom = resolvedPy;
     }
-    if (deltaX !== 0 || deltaY !== 0) {
+
+    if (overlayPlacement.enabled) {
+        Object.assign(stylePatch, overlayPlacement.style);
+        stylePatch.transform = overlayPlacement.translateTransform;
+    } else if (deltaX !== 0 || deltaY !== 0) {
         stylePatch.transform = `translate3d(${deltaX}px, ${deltaY}px, 0)`;
     }
 
-    return stylePatch;
+    return { stylePatch, overlayPlacement };
 }
 
 function getReadableTextColor(color) {
@@ -367,6 +367,9 @@ const Container = React.forwardRef(function Container(
         offsetX,
         offsetY,
         shift,
+        overlay,
+        overlayPosition = 'none',
+        overlayOffset = 16,
         mobileSafeShift = true,
         mobileSafePadding = true,
         mobileMaxPx,
@@ -408,13 +411,16 @@ const Container = React.forwardRef(function Container(
         isFullBoth,
     });
 
-    const positionStyle = resolveContainerPositionStyle({
+    const { stylePatch: positionStyle, overlayPlacement } = resolveContainerPositionStyle({
         padding,
         px,
         py,
         offsetX,
         offsetY,
         shift,
+        overlay,
+        overlayPosition,
+        overlayOffset,
         isFullBoth,
         isFullLeft,
         isFullRight,
@@ -428,7 +434,11 @@ const Container = React.forwardRef(function Container(
         size,
     });
 
-    const resolvedZIndex = resolveLayerZIndex(layer, zIndex);
+    const resolvedZIndex = resolveLayerZIndex(
+        layer,
+        zIndex,
+        overlayPlacement.enabled ? 30 : undefined
+    );
     const radiusStyle = radius !== undefined && radius !== null && radius !== ''
         ? getShapeStyle('default', false, false, Number(radius))
         : {};
@@ -481,7 +491,7 @@ const Container = React.forwardRef(function Container(
         </CustomCard>
     ) : children;
 
-    const fullBothStyle = isFullBoth ? {
+    const fullBothStyle = (!overlayPlacement.enabled && isFullBoth) ? {
         maxWidth: '100vw',
         minWidth: '100vw',
         width: '100vw',
@@ -493,7 +503,7 @@ const Container = React.forwardRef(function Container(
     } : {};
 
     const oneSidedWidthExpr = `min(100vw, calc(50vw + (${trackLength} / 2)))`;
-    const oneSidedStyle = isOneSidedEdge ? {
+    const oneSidedStyle = (!overlayPlacement.enabled && isOneSidedEdge) ? {
         maxWidth: '100vw',
         width: oneSidedWidthExpr,
         position: 'relative',
@@ -505,33 +515,42 @@ const Container = React.forwardRef(function Container(
         marginInline: undefined,
     } : {};
 
+    const hasExplicitSize = size !== undefined && size !== null && size !== '';
+
     return (
         <MantineContainer
             {...props}
             ref={ref}
             component={Component}
-            fluid={fluid || isFullBoth || isOneSidedEdge}
+            fluid={fluid || isFullBoth || isOneSidedEdge || overlayPlacement.enabled}
             size="xl"
             data-slot="container"
             data-size={isFullBoth ? 'full-bleed' : (isFullLeft ? 'full-left' : (isFullRight ? 'full-right' : (fluid ? 'fluid' : maxWidth)))}
             data-edge={isFullBoth ? 'both' : (isFullLeft ? 'left' : (isFullRight ? 'right' : 'default'))}
             data-layer={layer}
             data-card={isCardContainer ? 'true' : undefined}
+            data-overlay-position={overlayPlacement.enabled ? overlayPlacement.position : undefined}
             className={cn(
-                'w-full min-w-0',
-                isFullBoth && 'max-w-none !px-0',
-                isOneSidedEdge && 'max-w-none',
-                resolvedZIndex !== undefined && 'relative',
-                centered && !isFullBoth && !isOneSidedEdge && 'mx-auto',
-                !centered && !isOneSidedEdge && !isFullBoth && '!mx-0',
+                overlayPlacement.enabled ? 'w-fit max-w-full min-w-0' : 'w-full min-w-0',
+                isFullBoth && !overlayPlacement.enabled && 'max-w-none !px-0',
+                isOneSidedEdge && !overlayPlacement.enabled && 'max-w-none',
+                resolvedZIndex !== undefined && !overlayPlacement.enabled && 'relative',
+                centered && !isFullBoth && !isOneSidedEdge && !overlayPlacement.enabled && 'mx-auto',
+                !centered && !isOneSidedEdge && !isFullBoth && !overlayPlacement.enabled && '!mx-0',
                 !isCardContainer && (numericGap !== undefined || gapClass) && 'flex flex-col',
                 !isCardContainer && gapClass,
                 className
             )}
             style={{
-                maxWidth: isFullBoth ? '100vw' : (fluid ? '100%' : maxWidth),
-                width: isFullBoth ? '100vw' : '100%',
-                marginInline: centered && !isFullBoth && !isOneSidedEdge ? undefined : (isFullBoth ? 'calc(50% - 50vw)' : 0),
+                maxWidth: overlayPlacement.enabled
+                    ? (hasExplicitSize ? maxWidth : '100%')
+                    : (isFullBoth ? '100vw' : (fluid ? '100%' : maxWidth)),
+                width: overlayPlacement.enabled
+                    ? (hasExplicitSize ? '100%' : 'fit-content')
+                    : (isFullBoth ? '100vw' : '100%'),
+                marginInline: overlayPlacement.enabled
+                    ? 0
+                    : (centered && !isFullBoth && !isOneSidedEdge ? undefined : (isFullBoth ? 'calc(50% - 50vw)' : 0)),
                 ...positionStyle,
                 ...oneSidedStyle,
                 ...fullBothStyle,
@@ -775,7 +794,7 @@ const Section = React.forwardRef(function Section(
         isFullBoth: false,
     });
 
-    const positionStyle = resolveContainerPositionStyle({
+    const { stylePatch: positionStyle } = resolveContainerPositionStyle({
         padding: horizontalPadding ? containerPadding : 0,
         px: horizontalPadding ? containerPx : 0,
         py: containerPy,
@@ -830,7 +849,7 @@ const Section = React.forwardRef(function Section(
         content = (
             <div
                 data-slot="section-multi-containers"
-                className={cn('relative flex w-full min-w-0 flex-col', alignClass, contentClassName)}
+                className={cn('flex w-full min-w-0 flex-col', alignClass, contentClassName)}
                 style={{ ...innerGapStyle, zIndex: contentLayerZIndex }}
             >
                 {multiItems.map((cfg, idx) => {
@@ -838,29 +857,40 @@ const Section = React.forwardRef(function Section(
                         key,
                         content: itemContent,
                         children: itemChildren,
-                        size: itemSize = containerSize,
+                        size: itemSize,
                         padding: itemPadding = (horizontalPadding ? containerPadding : 0),
                         px: itemPx = (horizontalPadding ? containerPx : 0),
                         py: itemPy = containerPy,
                         offsetX: itemOffsetX = containerOffsetX,
                         offsetY: itemOffsetY = containerOffsetY,
                         shift: itemShift = containerShift,
+                        overlay: itemOverlay,
+                        overlayPosition: itemOverlayPosition,
+                        overlayOffset: itemOverlayOffset,
                         fluid: itemFluid = containerFluid,
                         centered: itemCentered = centered,
                         className: itemClassName = '',
                         ...restItemProps
                     } = cfg || {};
 
+                    const isItemOverlay = Boolean(
+                        (itemOverlay && itemOverlay !== 'none')
+                        || (itemOverlayPosition && itemOverlayPosition !== 'none')
+                    );
+
                     return (
                         <Container
                             key={key ?? idx}
-                            size={itemSize}
+                            size={itemSize ?? (isItemOverlay ? undefined : containerSize)}
                             padding={itemPadding}
                             px={itemPx}
                             py={itemPy}
                             offsetX={itemOffsetX}
                             offsetY={itemOffsetY}
                             shift={itemShift}
+                            overlay={itemOverlay}
+                            overlayPosition={itemOverlayPosition}
+                            overlayOffset={itemOverlayOffset}
                             mobileSafeShift={mobileSafeShift}
                             mobileSafePadding={mobileSafePadding}
                             mobileMaxPx={mobileMaxPx}
@@ -960,7 +990,7 @@ const Section = React.forwardRef(function Section(
     } else {
         content = (
             <div
-                className={cn('relative flex w-full min-w-0 flex-col', alignClass, contentClassName)}
+                className={cn('flex w-full min-w-0 flex-col', alignClass, contentClassName)}
                 style={{ ...innerGapStyle, zIndex: contentLayerZIndex }}
             >
                 {bodyNode}

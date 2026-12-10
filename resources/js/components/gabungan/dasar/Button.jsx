@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getButtonLogic } from './ButtonLogic';
+import { resolveOverlayPlacement } from '../theme/OverlayPosition';
 import {
     getShadowEffectStyle,
     normalizeCornerFrame,
@@ -11,6 +12,21 @@ import Icon from '@/components/gabungan/dasar/Icon';
 import Typography from '@/components/gabungan/dasar/Typography';
 import { BackgroundLayer, getBackgroundComponent } from '@/components/reactbit/backgrounds/BackgroundRegistry';
 import { AnimationLayer, getAnimationComponent } from '@/components/reactbit/animasi/AnimationRegistry';
+
+const toFiniteNumber = (value, fallback = 0) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+};
+
+function resolveShift(shift) {
+    if (!shift || typeof shift !== 'object') {
+        return { x: 0, y: 0 };
+    }
+    return {
+        x: toFiniteNumber(shift.x, 0),
+        y: toFiniteNumber(shift.y, 0),
+    };
+}
 
 export default function Button({
     children,
@@ -33,6 +49,7 @@ export default function Button({
     animClassName = '',
     animStyle = {},
     color = 'auto',
+    textColor,
     gradient = false,
     gradientDirection = 'b',
     size = 40,
@@ -47,6 +64,10 @@ export default function Button({
     width = 'full',
     layer = 'normal',
     attached = 'none',
+    shift,
+    overlay,
+    overlayPosition = 'none',
+    overlayOffset = 16,
     hover = false,
     selected = false,
     disabled = false,
@@ -56,6 +77,17 @@ export default function Button({
     className = '',
     style = {},
     cornerFrame = false,
+    frameStyle,
+    frameLine,
+    framePositions,
+    frameMarker,
+    frameIcon,
+    frameSize,
+    frameOffset,
+    frameLineLength,
+    frameThickness,
+    frameColor,
+    frameOpacity,
     onClick,
     type = 'button',
     as: Component = 'button',
@@ -66,8 +98,45 @@ export default function Button({
     const [hitbox, setHitbox] = useState(null);
     const isAnimatedBackground = Boolean(getBackgroundComponent(bg));
     const isAnimatedBorder = Boolean(getAnimationComponent(anim)) && anim !== 'none';
-    const cornerFrameConfig = normalizeCornerFrame(cornerFrame);
+
+    const mergedCornerFrameInput = (() => {
+        if (!cornerFrame) return false;
+        const baseObj = typeof cornerFrame === 'object' ? { ...cornerFrame } : {};
+        if (frameStyle !== undefined && baseObj.style === undefined) baseObj.style = frameStyle;
+        if (frameLine !== undefined && baseObj.line === undefined) baseObj.line = frameLine;
+        if (framePositions !== undefined && baseObj.positions === undefined) baseObj.positions = framePositions;
+        if (frameMarker !== undefined && baseObj.marker === undefined) baseObj.marker = frameMarker;
+        if (frameIcon !== undefined && baseObj.icon === undefined) baseObj.icon = frameIcon;
+        if (frameSize !== undefined && baseObj.size === undefined) baseObj.size = frameSize;
+        if (frameOffset !== undefined && baseObj.offset === undefined) baseObj.offset = frameOffset;
+        if (frameLineLength !== undefined && baseObj.lineLength === undefined) baseObj.lineLength = frameLineLength;
+        if (frameThickness !== undefined && baseObj.thickness === undefined) baseObj.thickness = frameThickness;
+        if (frameColor !== undefined && baseObj.color === undefined) baseObj.color = frameColor;
+        if (frameOpacity !== undefined && baseObj.opacity === undefined) baseObj.opacity = frameOpacity;
+        if (baseObj.frameColor !== undefined && baseObj.color === undefined) baseObj.color = baseObj.frameColor;
+        if (baseObj.frameIcon !== undefined && baseObj.icon === undefined) baseObj.icon = baseObj.frameIcon;
+        if (baseObj.frameMarker !== undefined && baseObj.marker === undefined) baseObj.marker = baseObj.frameMarker;
+        if (baseObj.frameSize !== undefined && baseObj.size === undefined) baseObj.size = baseObj.frameSize;
+        if (baseObj.frameOffset !== undefined && baseObj.offset === undefined) baseObj.offset = baseObj.frameOffset;
+        if (baseObj.frameLine !== undefined && baseObj.line === undefined) baseObj.line = baseObj.frameLine;
+        if (baseObj.frameLineLength !== undefined && baseObj.lineLength === undefined) baseObj.lineLength = baseObj.frameLineLength;
+        if (baseObj.frameThickness !== undefined && baseObj.thickness === undefined) baseObj.thickness = baseObj.frameThickness;
+        if (baseObj.frameStyle !== undefined && baseObj.style === undefined) baseObj.style = baseObj.frameStyle;
+        if (baseObj.framePositions !== undefined && baseObj.positions === undefined) baseObj.positions = baseObj.framePositions;
+        if (baseObj.frameOpacity !== undefined && baseObj.opacity === undefined) baseObj.opacity = baseObj.frameOpacity;
+        return Object.keys(baseObj).length > 0 ? baseObj : true;
+    })();
+
+    const cornerFrameConfig = normalizeCornerFrame(mergedCornerFrameInput);
     const isUnavailable = disabled || loading;
+    const { x: shiftX, y: shiftY } = resolveShift(shift);
+    const overlayPlacement = resolveOverlayPlacement({
+        overlay,
+        overlayPosition,
+        overlayOffset,
+        shiftX,
+        shiftY,
+    });
 
     useEffect(() => {
         if (layer !== 'behind' || typeof window === 'undefined') {
@@ -93,7 +162,7 @@ export default function Button({
             window.removeEventListener('scroll', updateHitbox, true);
             observer?.disconnect();
         };
-    }, [layer, children, className]);
+    }, [layer, children, className, shiftX, shiftY, overlayPlacement.enabled, overlayPlacement.position]);
 
     const logic = getButtonLogic({
         variant,
@@ -107,7 +176,7 @@ export default function Button({
         radius,
         flipHorizontal,
         flipVertical,
-        width,
+        width: overlayPlacement.enabled && width === 'full' ? 'fit' : width,
         layer,
         attached,
         hover,
@@ -176,13 +245,15 @@ export default function Button({
         typographyProps?.leading
     );
 
+    const resolvedTextColor = textColor ?? typographyProps?.color;
+
     const renderButtonContent = (node) => {
         if (typeof node === 'string' || typeof node === 'number') {
             return (
                 <Typography
                     as="span"
                     variant="span"
-                    color="inherit"
+                    color={resolvedTextColor ?? 'inherit'}
                     inherit={!hasExplicitTypographyScale}
                     {...typographyProps}
                 >
@@ -199,12 +270,21 @@ export default function Button({
             ));
         }
 
-        if (React.isValidElement(node) && node.type === Typography && node.props.color === undefined) {
-            return React.cloneElement(node, {
-                as: node.props.as || 'span',
-                variant: node.props.variant || 'span',
-                color: 'inherit',
-            });
+        if (React.isValidElement(node)) {
+            if (node.type === Typography) {
+                return React.cloneElement(node, {
+                    as: node.props.as || 'span',
+                    variant: node.props.variant || 'span',
+                    color: node.props.color ?? resolvedTextColor ?? 'inherit',
+                });
+            }
+
+            if (node.props?.children !== undefined) {
+                return React.cloneElement(node, {
+                    style: resolvedTextColor ? { color: resolvedTextColor, ...node.props.style } : node.props.style,
+                    children: renderButtonContent(node.props.children),
+                });
+            }
         }
 
         return node;
@@ -213,6 +293,7 @@ export default function Button({
     const hasShadowEffect = Boolean(shadowEffectStyle.boxShadow);
     const buttonClassName = [
         (hasShadowEffect || isAnimatedBackground || cornerFrameConfig.enabled) && 'relative isolate',
+        overlayPlacement.enabled && !isAnimatedBorder && 'z-30',
         isAnimatedBorder ? 'w-full' : widthClass,
         variantClass,
         effectClass,
@@ -230,13 +311,15 @@ export default function Button({
         className,
     ].filter(Boolean).join(' ');
 
-    const compositeTransform = style?.transform
-        ? `${style.transform} translateZ(0)`
-        : 'translateZ(0)';
+    const shiftTransform = overlayPlacement.enabled
+        ? overlayPlacement.translateTransform
+        : ((shiftX || shiftY) ? `translate3d(${shiftX}px, ${shiftY}px, 0)` : '');
+    const compositeTransform = [shiftTransform, style?.transform, 'translateZ(0)'].filter(Boolean).join(' ');
 
     const buttonElement = (
         <Component
             type={Component === 'button' ? type : undefined}
+            data-overlay-position={overlayPlacement.enabled ? overlayPlacement.position : undefined}
             onClick={isUnavailable ? undefined : onClick}
             disabled={Component === 'button' ? isUnavailable : undefined}
             aria-disabled={isUnavailable || undefined}
@@ -252,6 +335,8 @@ export default function Button({
                 ...customEffectStyle,
                 ...variantColorStyle,
                 ...customBorderStyle,
+                ...(resolvedTextColor ? { color: resolvedTextColor } : {}),
+                ...(overlayPlacement.enabled && !isAnimatedBorder ? overlayPlacement.style : {}),
                 ...style,
                 transform: compositeTransform,
                 ...(isAnimatedBackground ? {
@@ -373,7 +458,10 @@ export default function Button({
                 />
             )}
 
-            <span className="relative z-20 inline-flex items-center justify-center gap-2">
+            <span
+                className="relative z-20 inline-flex items-center justify-center gap-2"
+                style={resolvedTextColor ? { color: resolvedTextColor } : undefined}
+            >
                 {loading && (
                     <span
                         aria-hidden="true"
@@ -392,9 +480,17 @@ export default function Button({
             animProps={animProps}
             opacity={animOpacity}
             borderRadius={parsedBorderRadius}
-            fullWidth={width === 'full'}
-            className={[widthClass, layerClass, animClassName].filter(Boolean).join(' ')}
-            style={animStyle}
+            fullWidth={!overlayPlacement.enabled && width === 'full'}
+            className={[
+                overlayPlacement.enabled && 'z-30',
+                widthClass,
+                layerClass,
+                animClassName,
+            ].filter(Boolean).join(' ')}
+            style={{
+                ...(overlayPlacement.enabled ? overlayPlacement.style : {}),
+                ...animStyle,
+            }}
         >
             {buttonElement}
         </AnimationLayer>

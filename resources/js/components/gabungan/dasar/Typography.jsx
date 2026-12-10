@@ -1,6 +1,7 @@
 import React from 'react';
 import { Anchor, Blockquote, Code, Text, Title } from '@mantine/core';
 import { cn } from '@/lib/utils';
+import { resolveOverlayPlacement } from '@/components/gabungan/theme/OverlayPosition';
 
 /** Font stacks: web fonts require the matching font to be loaded by the app. */
 const FONT_FAMILIES = {
@@ -66,7 +67,6 @@ const SIZE_CLASSES = {
     '7xl': 'text-7xl', '8xl': 'text-8xl', '9xl': 'text-9xl',
 };
 
-// Keep legacy weight names supported for existing pages. Component Lab exposes Normal and Bold only.
 const WEIGHT_CLASSES = {
     thin: 'font-thin', extralight: 'font-extralight', light: 'font-light', normal: 'font-normal',
     medium: 'font-medium', semibold: 'font-semibold', bold: 'font-bold', extrabold: 'font-extrabold', black: 'font-black',
@@ -133,6 +133,21 @@ function applyChangeCase(value, mode = 'none') {
     }
 }
 
+const toFiniteNumber = (value, fallback = 0) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+};
+
+function resolveShift(shift) {
+    if (!shift || typeof shift !== 'object') {
+        return { x: 0, y: 0 };
+    }
+    return {
+        x: toFiniteNumber(shift.x, 0),
+        y: toFiniteNumber(shift.y, 0),
+    };
+}
+
 const Typography = React.forwardRef(function Typography(
     {
         children,
@@ -166,6 +181,10 @@ const Typography = React.forwardRef(function Typography(
         pretty = false,
         inline = false,
         display,
+        shift,
+        overlay,
+        overlayPosition = 'none',
+        overlayOffset = 16,
         className = '',
         style,
         id,
@@ -180,6 +199,15 @@ const Typography = React.forwardRef(function Typography(
     },
     ref
 ) {
+    const { x: shiftX, y: shiftY } = resolveShift(shift);
+    const overlayPlacement = resolveOverlayPlacement({
+        overlay,
+        overlayPosition,
+        overlayOffset,
+        shiftX,
+        shiftY,
+    });
+
     const variantExists = isTitleVariant(variant) || Object.prototype.hasOwnProperty.call(TEXT_VARIANTS, variant) || ['link', 'code', 'quote'].includes(variant);
     const safeVariant = variantExists ? variant : 'body';
     const isTitle = isTitleVariant(safeVariant);
@@ -190,6 +218,11 @@ const Typography = React.forwardRef(function Typography(
     const resolvedFontFamily = Object.prototype.hasOwnProperty.call(FONT_FAMILIES, normalizedFontFamily) ? FONT_FAMILIES[normalizedFontFamily] : normalizedFontFamily || FONT_FAMILIES.default;
     const numericSize = resolveFontSize(size);
 
+    const resolvedTransform = overlayPlacement.enabled
+        ? overlayPlacement.translateTransform
+        : ((shiftX || shiftY) ? `translate3d(${shiftX}px, ${shiftY}px, 0)` : '');
+    const combinedTransform = [resolvedTransform, style?.transform].filter(Boolean).join(' ');
+
     const typographyClassName = cn(
         isTitle ? TITLE_VARIANTS[safeVariant].className : textPreset.className,
         resolveClass(numericSize ? undefined : size, SIZE_CLASSES),
@@ -198,6 +231,7 @@ const Typography = React.forwardRef(function Typography(
         resolveClass(align, ALIGNMENT_CLASSES),
         resolveClass(leading, LEADING_CLASSES),
         resolveClass(tracking, TRACKING_CLASSES),
+        overlayPlacement.enabled && 'z-30 max-w-full',
         italic && 'italic', underline && 'underline', strikethrough && 'line-through',
         uppercase && 'uppercase', lowercase && 'lowercase', capitalize && 'capitalize',
         nowrap && 'whitespace-nowrap', balance && 'text-balance', pretty && 'text-pretty', inline && 'inline',
@@ -215,7 +249,9 @@ const Typography = React.forwardRef(function Typography(
         ...(letterSpacing !== undefined && letterSpacing !== null && letterSpacing !== '' ? { letterSpacing: Number.isFinite(Number(letterSpacing)) ? `${Number(letterSpacing)}px` : letterSpacing } : {}),
         ...(inherit ? { fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' } : {}),
         ...(customColor ? { color: customColor } : {}),
+        ...(overlayPlacement.enabled ? overlayPlacement.style : {}),
         ...style,
+        ...(combinedTransform ? { transform: combinedTransform } : {}),
     };
 
     const requestedComponent = component || as;
@@ -224,6 +260,7 @@ const Typography = React.forwardRef(function Typography(
 
     const commonProps = {
         ...props,
+        'data-overlay-position': overlayPlacement.enabled ? overlayPlacement.position : undefined,
         className: typographyClassName,
         style: mergedStyle,
         ...(align ? { ta: align } : {}),
@@ -240,7 +277,7 @@ const Typography = React.forwardRef(function Typography(
     };
 
     const prepareContent = value => highlight && (typeof value === 'string' || typeof value === 'number')
-        ? <mark style={{ backgroundColor: highlightColor, color: "inherit", borderRadius: '0.15em', paddingInline: '0.12em' }}>{value}</mark>
+        ? <mark style={{ backgroundColor: highlightColor, color: highlightTextColor || "inherit", borderRadius: '0.15em', paddingInline: '0.12em' }}>{value}</mark>
         : value;
 
     const renderNode = (content, nodeRef = undefined, nodeId = undefined, nodeTitle = undefined) => {
@@ -264,7 +301,23 @@ const Typography = React.forwardRef(function Typography(
         const sourceLines = typeof children === 'string' || typeof children === 'number' ? String(children).split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [children];
         const List = listStyle === 'numbering' ? 'ol' : 'ul';
         return (
-            <List ref={ref} id={id} title={title} className={cn(listStyle === 'numbering' ? 'my-1 list-decimal pl-6' : 'my-1 list-disc pl-6', colorClass, resolveClass(align, ALIGNMENT_CLASSES))} style={{ color: customColor || undefined }}>
+            <List
+                ref={ref}
+                id={id}
+                title={title}
+                data-overlay-position={overlayPlacement.enabled ? overlayPlacement.position : undefined}
+                className={cn(
+                    listStyle === 'numbering' ? 'my-1 list-decimal pl-6' : 'my-1 list-disc pl-6',
+                    colorClass,
+                    resolveClass(align, ALIGNMENT_CLASSES),
+                    overlayPlacement.enabled && 'z-30 max-w-full'
+                )}
+                style={{
+                    color: customColor || undefined,
+                    ...(overlayPlacement.enabled ? overlayPlacement.style : {}),
+                    ...(combinedTransform ? { transform: combinedTransform } : {}),
+                }}
+            >
                 {sourceLines.map((line, index) => {
                     const transformedLine = typeof line === 'string' || typeof line === 'number' ? applyChangeCase(line, changeCase) : line;
                     return <li key={`typography-list-${index}`} className="pl-1">{renderNode(prepareContent(transformedLine))}</li>;

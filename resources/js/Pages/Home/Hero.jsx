@@ -85,7 +85,7 @@ export default function Hero() {
                 className="w-full"
             >
                 <div className="grid grid-cols-1 gap-10 lg:grid-cols-[320px_1fr] lg:items-start lg:gap-12">
-                    {/* KOLOM KIRI: JUDUL WHAT WE DO, RINGKASAN & TOMBOL LIHAT PROJECT */}
+                    {/* KOLOM KIRI: JUDUL WHAT WE DO, RINGKASAN & TOMBOL ACTION */}
                     <div className="text-left">
                         <Typography
                             variant="caption"
@@ -118,7 +118,7 @@ export default function Hero() {
                             digital yang terstruktur dari konsep sampai rilis.
                         </Typography>
 
-                        {/* TOMBOL LIHAT PROJECT MEMAKAI KOMPONEN BUTTON BAWAAN */}
+                        {/* TOMBOL LIHAT PROJECT */}
                         <div className="mt-7">
                             <Button
                                 as={Link}

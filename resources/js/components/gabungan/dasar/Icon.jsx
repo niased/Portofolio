@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { Icon as Iconify } from '@iconify/react';
 import IconPark from '@icon-park/react/es/all';
 import '@icon-park/react/styles/index.css';
+import { cn } from '@/lib/utils';
+import { resolveOverlayPlacement } from '@/components/gabungan/theme/OverlayPosition';
 
 /**
  * Icon universal untuk aplikasi.
@@ -11,13 +13,8 @@ import '@icon-park/react/styles/index.css';
  * - Nama IconPark resmi tetap bisa dipakai langsung, misalnya:
  *   <Icon name="ChartHistogram" />
  *   <Icon name="chart-histogram" />
- *
- * Props lama tetap didukung. `color` menjadi API warna yang lebih eksplisit:
- * - `color="auto"`: otomatis mengikuti warna teks tema gelap/terang (`var(--foreground)`).
- * - `color="theme"`: mengikuti warna brand/utama tema aktif (`var(--primary)`).
- * - `color="currentColor"`: mengikuti warna teks elemen induk.
- * - preset, HEX, dan CSS color juga didukung.
- * `fill` tetap didukung sebagai fallback untuk kompatibilitas.
+ * - Mendukung `overlay`, `overlayPosition`, `overlayOffset`, dan `shift` agar bisa
+ *   menempel langsung pada kotak pembungkusnya (Container, Section, CustomCard, dll.).
  */
 
 const ICONS = {
@@ -133,11 +130,6 @@ function getServerThemeSnapshot() {
     return 'light';
 }
 
-/**
- * Shared theme subscription.
- * Satu MutationObserver dipakai bersama oleh semua Icon instance,
- * bukan membuat observer baru untuk setiap ikon.
- */
 let themeObserver;
 let previousTheme = getThemeSnapshot();
 const themeListeners = new Set();
@@ -176,11 +168,8 @@ function normalizeIconParkName(name) {
     if (typeof name !== 'string' || !name.trim()) return null;
 
     const trimmedName = name.trim();
-
-    // Pertahankan nama PascalCase resmi, misalnya ChartHistogram.
     if (/^[A-Z]/.test(trimmedName)) return trimmedName;
 
-    // Terima kebab-case dan nama satu kata, misalnya chart-histogram / shopping.
     return trimmedName
         .split('-')
         .filter(Boolean)
@@ -224,8 +213,6 @@ const PHOSPHOR_WEIGHT_SUFFIXES = {
     duotone: '-duotone',
 };
 
-/** Accepts Phosphor website slugs (airplane), React exports (AirplaneIcon),
- * and explicit Iconify names (ph:airplane). */
 function normalizePhosphorName(name) {
     if (typeof name !== 'string' || !name.trim()) return null;
 
@@ -247,10 +234,26 @@ function isPhosphorName(name) {
     return typeof name === 'string' && (/^ph:/i.test(name.trim()) || /Icon$/i.test(name.trim()));
 }
 
+const toFiniteNumber = (value, fallback = 0) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+};
+
+function resolveShift(shift) {
+    if (!shift || typeof shift !== 'object') {
+        return { x: 0, y: 0 };
+    }
+    return {
+        x: toFiniteNumber(shift.x, 0),
+        y: toFiniteNumber(shift.y, 0),
+    };
+}
+
 export default function Icon({
     name,
     size = 20,
     className,
+    style,
     theme = 'filled',
     fill = DEFAULT_FILL,
     strokeWidth = 4,
@@ -258,6 +261,10 @@ export default function Icon({
     phosphorWeight = 'regular',
     phosphorColor,
     color,
+    shift,
+    overlay,
+    overlayPosition = 'none',
+    overlayOffset = 16,
     ...props
 }) {
     const currentTheme = useSyncExternalStore(
@@ -265,6 +272,42 @@ export default function Icon({
         getThemeSnapshot,
         getServerThemeSnapshot,
     );
+
+    const { x: shiftX, y: shiftY } = resolveShift(shift);
+    const overlayPlacement = resolveOverlayPlacement({
+        overlay,
+        overlayPosition,
+        overlayOffset,
+        shiftX,
+        shiftY,
+    });
+
+    const wrapOverlay = (node) => {
+        if (!node) return null;
+        if (!overlayPlacement.enabled && !shiftX && !shiftY) {
+            return node;
+        }
+        const transformValue = overlayPlacement.enabled
+            ? overlayPlacement.translateTransform
+            : `translate3d(${shiftX}px, ${shiftY}px, 0)`;
+
+        return (
+            <span
+                data-slot="icon"
+                data-overlay-position={overlayPlacement.enabled ? overlayPlacement.position : undefined}
+                className={cn(
+                    'inline-flex shrink-0 items-center justify-center leading-none',
+                    overlayPlacement.enabled && 'z-30'
+                )}
+                style={{
+                    ...(overlayPlacement.enabled ? overlayPlacement.style : {}),
+                    transform: transformValue,
+                }}
+            >
+                {node}
+            </span>
+        );
+    };
 
     const normalizedInput = typeof name === 'string' ? name.trim() : '';
     const alias = normalizedInput ? ICONS[normalizedInput] : undefined;
@@ -279,13 +322,14 @@ export default function Icon({
         const requestedColor = color ?? phosphorColor ?? (Array.isArray(fill) ? fill[0] : fill);
         const iconColor = resolveIconColor(requestedColor, currentTheme);
 
-        return (
+        return wrapOverlay(
             <Iconify
                 icon={`ph:${phosphorName}${weightSuffix}`}
                 width={size}
                 height={size}
                 color={iconColor}
                 className={className}
+                style={style}
                 {...props}
             />
         );
@@ -302,15 +346,15 @@ export default function Icon({
         return null;
     }
 
-    // Ikon Fluent Emoji/Iconify mempertahankan warna aslinya.
     if (alias?.library === 'iconify') {
-        return (
+        return wrapOverlay(
             <Iconify
                 icon={alias.icon}
                 width={size}
                 height={size}
                 color={color !== undefined ? resolveIconColor(color, currentTheme) : undefined}
                 className={className}
+                style={style}
                 {...props}
             />
         );
@@ -319,7 +363,7 @@ export default function Icon({
     const iconParkType = alias?.library === 'iconpark' ? alias.type : directIconParkType;
     const iconColor = resolveIconColor(color, currentTheme, fill);
 
-    return (
+    return wrapOverlay(
         <IconPark
             type={iconParkType}
             theme={theme}
@@ -327,6 +371,7 @@ export default function Icon({
             fill={iconColor}
             strokeWidth={strokeWidth}
             className={className}
+            style={style}
             {...props}
         />
     );
